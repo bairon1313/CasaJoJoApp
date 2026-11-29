@@ -1,0 +1,41 @@
+name: casajojo
+
+services:
+
+  # Microservicio de menu
+  ms-menu:
+    build: ./ms-menu
+    restart: unless-stopped
+    environment:
+      DB_MENU_URL: "${DB_MENU_URL:?Falta DB_MENU_URL}"
+      DB_MENU_USERNAME: "${DB_MENU_USERNAME:?Falta DB_MENU_USERNAME}"
+      DB_MENU_PASSWORD: "${DB_MENU_PASSWORD:?Falta DB_MENU_PASSWORD}"
+    expose:
+      - "8081"
+
+  # Microservicio de pedidos
+  ms-pedido:
+    build: ./ms-pedido
+    restart: unless-stopped
+    environment:
+      DB_PEDIDO_URL: "${DB_PEDIDO_URL:?Falta DB_PEDIDO_URL}"
+      DB_PEDIDO_USERNAME: "${DB_PEDIDO_USERNAME:?Falta DB_PEDIDO_USERNAME}"
+      DB_PEDIDO_PASSWORD: "${DB_PEDIDO_PASSWORD:?Falta DB_PEDIDO_PASSWORD}"
+      MS_MENU_URL: http://ms-menu:8081
+    expose:
+      - "8082"
+    depends_on:
+      - ms-menu
+
+  # Gateway de microservicios
+  ms-gateway:
+    build: ./ms-gateway
+    restart: unless-stopped
+    environment:
+      MS_MENU_URL: http://ms-menu:8081
+      MS_PEDIDO_URL: http://ms-pedido:8082
+    ports:
+      - "${GATEWAY_BIND_IP:-127.0.0.1}:8080:8080"
+    depends_on:
+      - ms-menu
+      - ms-pedido
