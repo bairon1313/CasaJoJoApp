@@ -8,12 +8,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ClienteResponse {
-
+    // Informacion del cliente retornada por la API.
     private Integer idCliente;
     private String nombre;
     private String telefono;
-    private boolean esPerfilEmpresa;
-    private String nombreEmpresa;
+
+    // Estado actual del cliente.
     private boolean activo;
 
 }
