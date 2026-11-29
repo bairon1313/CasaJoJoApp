@@ -1,0 +1,83 @@
+# =============================================
+# CONFIGURACION GENERAL
+# =============================================
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ms-gateway
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+
+          # Rutas de los microservicios
+          routes:
+            - id: ms-menu
+              uri: ${ms-menu.url}
+              predicates:
+                - Path=/api/categorias/**,/api/platos/**,/api/menus/**,/api/menu-detalles/**,/api/plantillas/**,/api/plantilla-detalles/**
+
+            - id: ms-pedido
+              uri: ${ms-pedido.url}
+              predicates:
+                - Path=/api/clientes/**,/api/pedidos/**
+
+            # Documentacion Swagger de ms-menu
+            - id: ms-menu-docs
+              uri: ${ms-menu.url}
+              predicates:
+                - Path=/ms-menu/v3/api-docs
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+
+            # Documentacion Swagger de ms-pedido
+            - id: ms-pedido-docs
+              uri: ${ms-pedido.url}
+              predicates:
+                - Path=/ms-pedido/v3/api-docs
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+
+          # Tiempos de espera
+          httpclient:
+            connect-timeout: 5000
+            response-timeout: 30s
+
+# =============================================
+# DIRECCIONES DE LOS MICROSERVICIOS
+# =============================================
+ms-menu:
+  url: ${MS_MENU_URL:http://localhost:8081}
+
+ms-pedido:
+  url: ${MS_PEDIDO_URL:http://localhost:8082}
+
+# =============================================
+# ACTUATOR
+# =============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+# =============================================
+# SWAGGER CENTRALIZADO
+# =============================================
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+    urls:
+      - name: ms-menu
+        url: /ms-menu/v3/api-docs
+      - name: ms-pedido
+        url: /ms-pedido/v3/api-docs
