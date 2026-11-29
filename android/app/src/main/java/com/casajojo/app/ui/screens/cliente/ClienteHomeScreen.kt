@@ -47,6 +47,17 @@ fun HomeScreen(
 ) {
     val estado by menuViewModel.estado.collectAsState()
 
+    val cantidadItems = listOfNotNull(
+        estado.proteina,
+        estado.platoFondo1,
+        estado.platoFondo2,
+        estado.acompanamiento1,
+        estado.acompanamiento2,
+        estado.ensalada,
+        estado.postre,
+        estado.bebida
+    ).size
+
     Scaffold(
         containerColor = DarkBackground,
         topBar = {
@@ -84,36 +95,8 @@ fun HomeScreen(
                     )
                 }
 
-                IconButton(
-                    onClick = onVerCarritoClick,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(DarkSurface)
-                ) {
-                    BadgedBox(
-                        badge = {
-                            if (cantidadProductosCarrito > 0) {
-                                Badge(
-                                    containerColor = OrangePrimary,
-                                    contentColor = TextWhite
-                                ) {
-                                    Text(
-                                        text = cantidadProductosCarrito.toString(),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ShoppingCart,
-                            contentDescription = "Ver Carrito",
-                            tint = YellowLogo,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+                // Equilibra el espacio del logo izquierdo para mantener centrado el título
+                Spacer(modifier = Modifier.size(44.dp))
             }
         },
         bottomBar = {
@@ -142,9 +125,21 @@ fun HomeScreen(
 
                     Button(
                         onClick = onVerCarritoClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = YellowLogo)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = YellowLogo,
+                            contentColor = DarkBackground
+                        )
                     ) {
-                        Text("Ver Carrito", color = TextWhite, fontWeight = FontWeight.Bold)
+                        Icon(
+                            imageVector = Icons.Default.ShoppingCart,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (cantidadItems > 0) "Ver Carrito ($cantidadItems)" else "Ver Carrito",
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -208,7 +203,7 @@ fun HomeScreen(
                             label = { Text(opcion.etiqueta, fontSize = 12.sp) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = YellowLogo,
-                                selectedLabelColor = TextWhite,
+                                selectedLabelColor = DarkBackground,
                                 containerColor = DarkSurface,
                                 labelColor = TextMuted
                             )
@@ -222,7 +217,7 @@ fun HomeScreen(
             // =========================================================================
             if (estado.tipoCombinacion != OpcionMenu.SOLO_ENSALADA) {
 
-                // --- 1. SECCIÓN DE PROTEÍNAS  ---
+                // --- 1. SECCIÓN DE PROTEÍNAS ---
                 if (estado.proteinas.isNotEmpty()) {
                     item {
                         Text(
@@ -236,13 +231,13 @@ fun HomeScreen(
                     items(estado.proteinas) { plato ->
                         TarjetaComidaJoJo(
                             plato = plato,
-                            seleccionado = estado.proteina?.id == plato.id, // VINCULADO A PROTEINA
-                            onClick = { menuViewModel.onProteinaSelect(plato) } // LLAMA A ONPROTEINASELECT
+                            seleccionado = estado.proteina?.id == plato.id,
+                            onClick = { menuViewModel.onProteinaSelect(plato) }
                         )
                     }
                 }
 
-                // --- 2. SECCIÓN DE PLATOS DE FONDO  ---
+                // --- 2. SECCIÓN DE PLATOS DE FONDO ---
                 if (estado.fondos.isNotEmpty()) {
                     item {
                         Text(
@@ -259,13 +254,13 @@ fun HomeScreen(
                     items(estado.fondos) { plato ->
                         TarjetaComidaJoJo(
                             plato = plato,
-                            seleccionado = estado.platoFondo1?.id == plato.id, // VINCULADO A PLATOFONDO1
-                            onClick = { menuViewModel.onPlatoFondo1Select(plato) } // LLAMA A ONPLATOFONDO1SELECT
+                            seleccionado = estado.platoFondo1?.id == plato.id,
+                            onClick = { menuViewModel.onPlatoFondo1Select(plato) }
                         )
                     }
                 }
 
-                // --- 3. SEGUNDO PLATO DE FONDO  ---
+                // --- 3. SEGUNDO PLATO DE FONDO ---
                 if (estado.tipoCombinacion == OpcionMenu.DOBLE_PROTEINA && estado.fondos.isNotEmpty()) {
                     item {
                         Text(
@@ -482,7 +477,7 @@ fun TarjetaComidaJoJo(
                 Icon(
                     imageVector = if (seleccionado) Icons.Default.Check else Icons.Default.Add,
                     contentDescription = if (seleccionado) "Seleccionado" else "Agregar",
-                    tint = if (seleccionado) TextWhite else TextMuted,
+                    tint = if (seleccionado) DarkBackground else TextMuted,
                     modifier = Modifier.size(16.dp)
                 )
             }
