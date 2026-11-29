@@ -10,8 +10,7 @@ import com.casajojo.pedido.entity.PedidoDetalle;
 @Repository
 public interface PedidoDetalleRepository extends JpaRepository<PedidoDetalle, Integer> {
 
+    // Obtiene todos los detalles asociados a un pedido.
     List<PedidoDetalle> findByPedido_IdPedido(Integer idPedido);
-
-    void deleteByPedido_IdPedido(Integer idPedido);
 
 }

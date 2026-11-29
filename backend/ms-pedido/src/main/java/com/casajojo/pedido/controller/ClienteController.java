@@ -28,7 +28,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/clientes")
 @RequiredArgsConstructor
-@Tag(name = "Clientes", description = "Administración de clientes y perfiles con convenio empresa")
+@Tag(name = "Clientes", description = "Administración de clientes")
 public class ClienteController {
 
     private final ClienteService clienteService;
@@ -75,7 +75,7 @@ public class ClienteController {
     }
 
     @PostMapping("/ingreso")
-    @Operation(summary = "Ingresar o registrar cliente por teléfono (LoginScreen)")
+    @Operation(summary = "Identificar o registrar un cliente por teléfono")
     public ResponseEntity<ClienteResponse> ingresarORegistrarCliente(
             @Valid @RequestBody ClienteRequest request) {
         return ResponseEntity.ok(clienteService.ingresarORegistrarCliente(request));

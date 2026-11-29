@@ -1,110 +1,110 @@
 package com.casajojo.pedido.mapper;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.casajojo.pedido.dto.request.PedidoDetalleRequest;
 import com.casajojo.pedido.dto.request.PedidoRequest;
 import com.casajojo.pedido.dto.response.PedidoDetalleResponse;
 import com.casajojo.pedido.dto.response.PedidoResponse;
 import com.casajojo.pedido.entity.Cliente;
 import com.casajojo.pedido.entity.Pedido;
-import com.casajojo.pedido.entity.PedidoDetalle;
+
+import lombok.RequiredArgsConstructor;
 
 @Component
+@RequiredArgsConstructor
 public class PedidoMapper {
 
-    public Pedido toEntity(PedidoRequest request, Cliente cliente, Integer precioTotal) {
+    private final PedidoDetalleMapper pedidoDetalleMapper;
+
+    // Convierte el Request en una nueva entidad Pedido.
+    public Pedido toEntity(
+            PedidoRequest request,
+            Cliente cliente,
+            Long precioTotal) {
+
         Pedido pedido = new Pedido();
 
         pedido.setCliente(cliente);
-        pedido.setTipoCombinacion(request.getTipoCombinacion().trim().toUpperCase());
-        pedido.setPorcionDobleEnsalada(Boolean.TRUE.equals(request.getPorcionDobleEnsalada()));
-        pedido.setHoraRetiro(request.getHoraRetiro().trim());
-        pedido.setObservaciones(request.getObservaciones() != null ? request.getObservaciones().trim() : "");
+        pedido.setIdMenu(request.getIdMenu());
+        pedido.setFechaMenu(request.getFechaMenu());
+        pedido.setTipoCombinacion(request.getTipoCombinacion());
+        pedido.setPorcionDobleEnsalada(
+                Boolean.TRUE.equals(request.getPorcionDobleEnsalada()));
+        pedido.setHoraRetiro(request.getHoraRetiro());
+        pedido.setObservaciones(
+                request.getObservaciones() != null
+                        ? request.getObservaciones().trim()
+                        : "");
         pedido.setPrecioTotal(precioTotal);
         pedido.setEstado("RECIBIDO");
-        pedido.setFechaCreacion(LocalDateTime.now());
-
-        List<PedidoDetalle> detalles = new ArrayList<>();
-        for (PedidoDetalleRequest item : request.getDetalles()) {
-            detalles.add(toDetalleEntity(item, pedido));
-        }
-        pedido.setDetalles(detalles);
 
         return pedido;
     }
 
-    public PedidoDetalle toDetalleEntity(PedidoDetalleRequest item, Pedido pedido) {
-        PedidoDetalle detalle = new PedidoDetalle();
-
-        detalle.setPedido(pedido);
-        detalle.setIdPlato(item.getIdPlato());
-        detalle.setNombrePlato(item.getNombrePlato().trim());
-        detalle.setCategoriaPlato(item.getCategoriaPlato().trim().toUpperCase());
-        detalle.setPrecioUnitario(item.getPrecioUnitario());
-        detalle.setCantidad(item.getCantidad());
-
-        return detalle;
-    }
-
+    // Convierte una entidad Pedido en un DTO Response.
     public PedidoResponse toResponse(Pedido pedido) {
+
         PedidoResponse response = new PedidoResponse();
 
         response.setIdPedido(pedido.getIdPedido());
 
+        // Informacion del cliente.
         Cliente cliente = pedido.getCliente();
+
         response.setIdCliente(cliente.getIdCliente());
         response.setNombreCliente(cliente.getNombre());
         response.setTelefonoCliente(cliente.getTelefono());
-        response.setEsPerfilEmpresa(cliente.isEsPerfilEmpresa());
-        response.setNombreEmpresa(cliente.getNombreEmpresa());
 
+        // Informacion del menu diario.
+        response.setIdMenu(pedido.getIdMenu());
+        response.setFechaMenu(pedido.getFechaMenu());
+
+        // Informacion general del pedido.
         response.setTipoCombinacion(pedido.getTipoCombinacion());
-        response.setPorcionDobleEnsalada(pedido.isPorcionDobleEnsalada());
+        response.setPorcionDobleEnsalada(
+                pedido.isPorcionDobleEnsalada());
         response.setHoraRetiro(pedido.getHoraRetiro());
         response.setObservaciones(pedido.getObservaciones());
         response.setPrecioTotal(pedido.getPrecioTotal());
         response.setEstado(pedido.getEstado());
         response.setFechaCreacion(pedido.getFechaCreacion());
+        response.setFechaActualizacion(
+                pedido.getFechaActualizacion());
 
+        // Identifica pedidos superiores a cinco unidades.
+        long cantidadTotal = pedido.getDetalles().stream()
+                .mapToLong(detalle -> detalle.getCantidad())
+                .sum();
+
+        response.setPedidoMasivo(cantidadTotal > 5);
+
+        // Transforma los detalles utilizando su propio mapper.
         List<PedidoDetalleResponse> detallesResponse = pedido.getDetalles().stream()
-                .map(this::toDetalleResponse)
+                .map(pedidoDetalleMapper::toResponse)
                 .toList();
+
         response.setDetalles(detallesResponse);
 
         return response;
     }
 
-    public PedidoDetalleResponse toDetalleResponse(PedidoDetalle detalle) {
-        PedidoDetalleResponse response = new PedidoDetalleResponse();
+    // Actualiza solamente los datos modificables del pedido.
+    public void updateEntity(
+            PedidoRequest request,
+            Pedido pedido,
+            Long precioTotal) {
 
-        response.setIdPedidoDetalle(detalle.getIdPedidoDetalle());
-        response.setIdPlato(detalle.getIdPlato());
-        response.setNombrePlato(detalle.getNombrePlato());
-        response.setCategoriaPlato(detalle.getCategoriaPlato());
-        response.setPrecioUnitario(detalle.getPrecioUnitario());
-        response.setCantidad(detalle.getCantidad());
-        response.setSubtotal(detalle.getPrecioUnitario() * detalle.getCantidad());
-
-        return response;
-    }
-
-    public void updateEntity(PedidoRequest request, Pedido pedido, Cliente cliente, Integer precioTotal) {
-        pedido.setCliente(cliente);
-        pedido.setTipoCombinacion(request.getTipoCombinacion().trim().toUpperCase());
-        pedido.setPorcionDobleEnsalada(Boolean.TRUE.equals(request.getPorcionDobleEnsalada()));
-        pedido.setHoraRetiro(request.getHoraRetiro().trim());
-        pedido.setObservaciones(request.getObservaciones() != null ? request.getObservaciones().trim() : "");
+        pedido.setTipoCombinacion(request.getTipoCombinacion());
+        pedido.setPorcionDobleEnsalada(
+                Boolean.TRUE.equals(request.getPorcionDobleEnsalada()));
+        pedido.setHoraRetiro(request.getHoraRetiro());
+        pedido.setObservaciones(
+                request.getObservaciones() != null
+                        ? request.getObservaciones().trim()
+                        : "");
         pedido.setPrecioTotal(precioTotal);
-
-        pedido.getDetalles().clear();
-        for (PedidoDetalleRequest item : request.getDetalles()) {
-            pedido.getDetalles().add(toDetalleEntity(item, pedido));
-        }
     }
 
 }

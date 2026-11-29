@@ -19,6 +19,7 @@ import lombok.Setter;
 @Table(name = "cliente", schema = "pedido")
 public class Cliente {
 
+    // Identificador generado automaticamente por PostgreSQL.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_cliente")
@@ -27,15 +28,11 @@ public class Cliente {
     @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
 
+    // El telefono debe ser unico para cada cliente.
     @Column(name = "telefono", nullable = false, unique = true, length = 20)
     private String telefono;
 
-    @Column(name = "es_perfil_empresa", nullable = false)
-    private boolean esPerfilEmpresa = false;
-
-    @Column(name = "nombre_empresa", nullable = false, length = 120)
-    private String nombreEmpresa = "";
-
+    // Permite desactivar clientes sin eliminar su historial.
     @Column(name = "activo", nullable = false)
     private boolean activo = true;
 
