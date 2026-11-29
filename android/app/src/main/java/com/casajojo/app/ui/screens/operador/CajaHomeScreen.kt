@@ -3,27 +3,37 @@ package com.casajojo.app.ui.screens.caja
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,6 +42,16 @@ import com.casajojo.app.model.Pedido
 import com.casajojo.app.ui.theme.*
 import com.casajojo.app.viewmodel.CajaViewModel
 
+private val GreenListo = Color(0xFF2E7D32)
+private val GreenListoTexto = Color(0xFF81C784)
+
+private data class BotonEstadoConfig(
+    val texto: String,
+    val icono: ImageVector,
+    val fondo: Color,
+    val contenido: Color
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CajaScreen(
@@ -39,18 +59,30 @@ fun CajaScreen(
     onVolverClick: () -> Unit = {}
 ) {
     val listaPedidos by cajaViewModel.pedidos.collectAsState()
+    val filtroActivo by cajaViewModel.filtroEstado.collectAsState()
+    val conteos by cajaViewModel.conteosPorEstado.collectAsState()
+
+    val totalGeneral = conteos[null] ?: 0
+    val activosCount = totalGeneral - (conteos[EstadoPedido.ENTREGADO] ?: 0)
 
     Scaffold(
         containerColor = DarkBackground,
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = "Comandas de Caja",
-                        color = YellowLogo,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    )
+                    Column {
+                        Text(
+                            text = "Comandas de Caja",
+                            color = YellowLogo,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp
+                        )
+                        Text(
+                            text = if (activosCount == 1) "1 comanda activa" else "$activosCount comandas activas",
+                            color = TextMuted,
+                            fontSize = 12.sp
+                        )
+                    }
                 },
                 navigationIcon = {
                     IconButton(onClick = onVolverClick) {
@@ -69,21 +101,25 @@ fun CajaScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .padding(16.dp)
         ) {
+            BarraFiltrosCaja(
+                filtroActivo = filtroActivo,
+                obtenerConteo = { estado -> conteos[estado] ?: 0 },
+                onSeleccionarFiltro = { cajaViewModel.seleccionarFiltro(it) }
+            )
+
             if (listaPedidos.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No hay pedidos ingresados por el momento.",
-                        color = TextMuted,
-                        fontSize = 15.sp
-                    )
-                }
+                EstadoVacioCaja(
+                    hayPedidosEnGeneral = totalGeneral > 0,
+                    filtroActivo = filtroActivo,
+                    onVerTodos = { cajaViewModel.seleccionarFiltro(null) }
+                )
             } else {
                 LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     items(
@@ -92,7 +128,11 @@ fun CajaScreen(
                     ) { pedido ->
                         TarjetaPedidoCaja(
                             pedido = pedido,
-                            onMarcarListo = { cajaViewModel.marcarComoListo(pedido.id) }
+                            onAvanzarEstado = { cajaViewModel.avanzarEstado(pedido) },
+                            onRetrocederEstado = { cajaViewModel.retrocederEstado(pedido) },
+                            onCambiarEstadoDirecto = { nuevoEstado ->
+                                cajaViewModel.cambiarEstado(pedido.id, nuevoEstado)
+                            }
                         )
                     }
                 }
@@ -102,68 +142,308 @@ fun CajaScreen(
 }
 
 @Composable
+private fun BarraFiltrosCaja(
+    filtroActivo: EstadoPedido?,
+    obtenerConteo: (EstadoPedido?) -> Int,
+    onSeleccionarFiltro: (EstadoPedido?) -> Unit
+) {
+    val opciones = listOf(
+        null to "Todos",
+        EstadoPedido.RECIBIDO to EstadoPedido.RECIBIDO.etiquetaCorta,
+        EstadoPedido.EN_PREPARACION to EstadoPedido.EN_PREPARACION.etiquetaCorta,
+        EstadoPedido.LISTO to EstadoPedido.LISTO.etiquetaCorta,
+        EstadoPedido.ENTREGADO to EstadoPedido.ENTREGADO.etiquetaCorta
+    )
+
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(opciones) { opcion ->
+            val estado = opcion.first
+            val titulo = opcion.second
+            val cantidad = obtenerConteo(estado)
+            val seleccionado = filtroActivo == estado
+
+            FilterChip(
+                selected = seleccionado,
+                onClick = { onSeleccionarFiltro(estado) },
+                label = {
+                    Text(
+                        text = "$titulo ($cantidad)",
+                        fontSize = 12.sp,
+                        fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium
+                    )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = YellowLogo,
+                    selectedLabelColor = DarkBackground,
+                    containerColor = DarkSurface,
+                    labelColor = TextMuted
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = seleccionado,
+                    borderColor = TextMuted.copy(alpha = 0.25f),
+                    selectedBorderColor = YellowLogo
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun EstadoVacioCaja(
+    hayPedidosEnGeneral: Boolean,
+    filtroActivo: EstadoPedido?,
+    onVerTodos: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.ReceiptLong,
+                contentDescription = null,
+                tint = TextMuted.copy(alpha = 0.5f),
+                modifier = Modifier.size(56.dp)
+            )
+            Text(
+                text = if (!hayPedidosEnGeneral) {
+                    "No hay comandas ingresadas por el momento."
+                } else {
+                    "No hay comandas en estado \"${filtroActivo?.etiqueta ?: ""}\"."
+                },
+                color = TextMuted,
+                fontSize = 15.sp,
+                textAlign = TextAlign.Center
+            )
+            if (hayPedidosEnGeneral && filtroActivo != null) {
+                TextButton(onClick = onVerTodos) {
+                    Text(
+                        text = "Ver todas las comandas",
+                        color = YellowLogo,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun TarjetaPedidoCaja(
     pedido: Pedido,
-    onMarcarListo: () -> Unit
+    onAvanzarEstado: () -> Unit,
+    onRetrocederEstado: () -> Unit,
+    onCambiarEstadoDirecto: (EstadoPedido) -> Unit
 ) {
     val context = LocalContext.current
-    val esListo = pedido.estado == EstadoPedido.LISTO || pedido.estado == EstadoPedido.ENTREGADO
-    val totalCalculado = pedido.platosSeleccionados.sumOf { it.precio }
+    var menuOpcionesAbierto by remember { mutableStateOf(false) }
 
-    // Color del badge según el estado del enum
-    val (colorFondoBadge, colorTextoBadge) = when (pedido.estado) {
-        EstadoPedido.RECIBIDO -> OrangePrimary.copy(alpha = 0.2f) to OrangePrimary
-        EstadoPedido.EN_PREPARACION -> YellowLogo.copy(alpha = 0.2f) to YellowLogo
-        EstadoPedido.LISTO -> Color(0xFF2E7D32) to Color.White
-        EstadoPedido.ENTREGADO -> DarkBackground to TextMuted
+    val esEntregado = pedido.estado == EstadoPedido.ENTREGADO
+    val totalCalculado = pedido.platosSeleccionados.sumOf { it.precio }
+    val numeroComanda = "#${pedido.id.toString().padStart(2, '0')}"
+
+    val colorAcentoEstado = when (pedido.estado) {
+        EstadoPedido.RECIBIDO -> OrangePrimary
+        EstadoPedido.EN_PREPARACION -> YellowLogo
+        EstadoPedido.LISTO -> GreenListo
+        EstadoPedido.ENTREGADO -> TextMuted
+    }
+
+    val colorFondoBadge = when (pedido.estado) {
+        EstadoPedido.RECIBIDO -> OrangePrimary.copy(alpha = 0.2f)
+        EstadoPedido.EN_PREPARACION -> YellowLogo.copy(alpha = 0.2f)
+        EstadoPedido.LISTO -> GreenListo.copy(alpha = 0.28f)
+        EstadoPedido.ENTREGADO -> DarkBackground
+    }
+
+    val colorTextoBadge = when (pedido.estado) {
+        EstadoPedido.RECIBIDO -> OrangePrimary
+        EstadoPedido.EN_PREPARACION -> YellowLogo
+        EstadoPedido.LISTO -> GreenListoTexto
+        EstadoPedido.ENTREGADO -> TextMuted
+    }
+
+    val configBoton = when (pedido.estado) {
+        EstadoPedido.RECIBIDO -> BotonEstadoConfig(
+            texto = "Iniciar Preparación",
+            icono = Icons.Default.Restaurant,
+            fondo = OrangePrimary,
+            contenido = TextWhite
+        )
+        EstadoPedido.EN_PREPARACION -> BotonEstadoConfig(
+            texto = "Marcar Listo",
+            icono = Icons.Default.CheckCircle,
+            fondo = YellowLogo,
+            contenido = DarkBackground
+        )
+        EstadoPedido.LISTO -> BotonEstadoConfig(
+            texto = "Marcar Entregado",
+            icono = Icons.Default.DoneAll,
+            fondo = GreenListo,
+            contenido = TextWhite
+        )
+        EstadoPedido.ENTREGADO -> BotonEstadoConfig(
+            texto = "Entregado",
+            icono = Icons.Default.CheckCircle,
+            fondo = DarkBackground,
+            contenido = TextMuted
+        )
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (esEntregado) 0.68f else 1f),
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
         shape = RoundedCornerShape(16.dp),
-        border = if (esListo) null else BorderStroke(1.dp, YellowLogo)
+        border = if (esEntregado) null else BorderStroke(1.dp, colorAcentoEstado.copy(alpha = 0.7f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Encabezado: Hora de Retiro e Insignia de Estado
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.AccessTime,
-                        contentDescription = "Hora retiro",
-                        tint = YellowLogo,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Retiro: ${pedido.horaRetiro} hrs",
-                        color = YellowLogo,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        color = DarkSurfaceVariant,
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = numeroComanda,
+                            color = TextWhite,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.AccessTime,
+                            contentDescription = "Hora retiro",
+                            tint = YellowLogo,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "${pedido.horaRetiro} hrs",
+                            color = YellowLogo,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
 
-                Surface(
-                    color = colorFondoBadge,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = pedido.estado.etiqueta.uppercase(),
-                        color = colorTextoBadge,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        color = colorFondoBadge,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = pedido.estado.etiqueta.uppercase(),
+                            color = colorTextoBadge,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    Box {
+                        IconButton(
+                            onClick = { menuOpcionesAbierto = true },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Corregir estado",
+                                tint = TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = menuOpcionesAbierto,
+                            onDismissRequest = { menuOpcionesAbierto = false },
+                            modifier = Modifier.background(DarkSurfaceVariant)
+                        ) {
+                            pedido.estado.estadoAnterior()?.let { estadoAnterior ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Volver a ${estadoAnterior.etiqueta}",
+                                            color = YellowLogo,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.sp
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.Undo,
+                                            contentDescription = null,
+                                            tint = YellowLogo,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    onClick = {
+                                        menuOpcionesAbierto = false
+                                        onRetrocederEstado()
+                                    }
+                                )
+                                HorizontalDivider(color = TextMuted.copy(alpha = 0.2f))
+                            }
+
+                            EstadoPedido.entries
+                                .filter { it != pedido.estado }
+                                .forEach { destino ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = "Cambiar a ${destino.etiqueta}",
+                                                color = TextWhite,
+                                                fontSize = 13.sp
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayArrow,
+                                                contentDescription = null,
+                                                tint = TextMuted,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        },
+                                        onClick = {
+                                            menuOpcionesAbierto = false
+                                            onCambiarEstadoDirecto(destino)
+                                        }
+                                    )
+                                }
+                        }
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Datos del Cliente
+            BarraProgresoPedido(estadoActual = pedido.estado)
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Person,
@@ -182,7 +462,6 @@ fun TarjetaPedidoCaja(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // RECURSO NATIVO 2: Intent del Marcador de Llamadas Nativas
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -203,7 +482,7 @@ fun TarjetaPedidoCaja(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "${pedido.telefonoCliente}  (Llamar)",
+                    text = "+569 ${pedido.telefonoCliente}  (Llamar)",
                     color = YellowLogo,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -215,9 +494,8 @@ fun TarjetaPedidoCaja(
                 color = TextMuted.copy(alpha = 0.2f)
             )
 
-            // Detalle de Platos Seleccionados
             Text(
-                text = "Detalle del Pedido:",
+                text = "Detalle del Pedido (${pedido.platosSeleccionados.size})",
                 color = TextMuted,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
@@ -231,19 +509,49 @@ fun TarjetaPedidoCaja(
                         .padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "• ${plato.nombre}", color = TextWhite, fontSize = 14.sp)
-                    Text(text = "$${plato.precio}", color = TextMuted, fontSize = 14.sp)
+                    Text(
+                        text = "• ${plato.nombre}",
+                        color = TextWhite,
+                        fontSize = 14.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "$${plato.precio}",
+                        color = TextMuted,
+                        fontSize = 14.sp
+                    )
                 }
             }
 
             if (pedido.observaciones.isNotBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Obs: ${pedido.observaciones}",
-                    color = OrangePrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color = OrangePrimary.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, OrangePrimary.copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = "Observación alimentaria",
+                            tint = OrangePrimary,
+                            modifier = Modifier
+                                .padding(top = 1.dp)
+                                .size(16.dp)
+                        )
+                        Text(
+                            text = "Obs: ${pedido.observaciones}",
+                            color = OrangeSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
 
             HorizontalDivider(
@@ -251,7 +559,6 @@ fun TarjetaPedidoCaja(
                 color = TextMuted.copy(alpha = 0.2f)
             )
 
-            // Total a Pagar y Botón para cambiar estado
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -268,28 +575,55 @@ fun TarjetaPedidoCaja(
                 }
 
                 Button(
-                    onClick = onMarcarListo,
-                    enabled = !esListo,
+                    onClick = onAvanzarEstado,
+                    enabled = !esEntregado,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = YellowLogo,
-                        disabledContainerColor = DarkBackground
+                        containerColor = configBoton.fondo,
+                        contentColor = configBoton.contenido,
+                        disabledContainerColor = DarkBackground,
+                        disabledContentColor = TextMuted
                     ),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CheckCircle,
+                        imageVector = configBoton.icono,
                         contentDescription = null,
-                        tint = if (esListo) TextMuted else DarkBackground,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (esListo) pedido.estado.etiqueta else "Marcar Listo",
-                        color = if (esListo) TextMuted else DarkBackground,
-                        fontWeight = FontWeight.Bold
+                        text = configBoton.texto,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BarraProgresoPedido(estadoActual: EstadoPedido) {
+    val colorActivo = when (estadoActual) {
+        EstadoPedido.RECIBIDO -> OrangePrimary
+        EstadoPedido.EN_PREPARACION -> YellowLogo
+        EstadoPedido.LISTO -> GreenListo
+        EstadoPedido.ENTREGADO -> TextMuted
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        EstadoPedido.entries.forEach { paso ->
+            val completado = paso.paso <= estadoActual.paso
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (completado) colorActivo else DarkSurfaceVariant)
+            )
         }
     }
 }
