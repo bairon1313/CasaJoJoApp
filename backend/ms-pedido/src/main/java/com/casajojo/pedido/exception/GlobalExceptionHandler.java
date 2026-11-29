@@ -7,6 +7,7 @@ import java.util.Map;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -45,8 +46,8 @@ public class GlobalExceptionHandler {
 
         Map<String, String> errors = new HashMap<>();
 
-        ex.getBindingResult().getFieldErrors().forEach(error ->
-                errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        ex.getBindingResult().getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
 
         return buildResponse(HttpStatus.BAD_REQUEST, "Error de validación", request, errors);
     }
@@ -75,6 +76,25 @@ public class GlobalExceptionHandler {
                 "La operación incumple una restricción de la base de datos", request, null);
     }
 
+    // Controla los errores de comunicacion con ms-menu.
+    @ExceptionHandler(ServicioExternoException.class)
+    public ResponseEntity<ErrorResponse> handleServicioExterno(
+            ServicioExternoException ex, HttpServletRequest request) {
+
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE,
+                ex.getMessage(), request, null);
+    }
+
+    // Controla los conflictos por modificaciones simultaneas.
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLock(
+            OptimisticLockingFailureException ex, HttpServletRequest request) {
+
+        return buildResponse(HttpStatus.CONFLICT,
+                "El pedido fue modificado por otro usuario. Actualice e intente nuevamente",
+                request, null);
+    }
+
     private ResponseEntity<ErrorResponse> buildResponse(
             HttpStatus status, String message,
             HttpServletRequest request, Map<String, String> errors) {
@@ -85,8 +105,7 @@ public class GlobalExceptionHandler {
                 status.getReasonPhrase(),
                 message,
                 request.getRequestURI(),
-                errors
-        );
+                errors);
 
         return ResponseEntity.status(status).body(response);
     }
