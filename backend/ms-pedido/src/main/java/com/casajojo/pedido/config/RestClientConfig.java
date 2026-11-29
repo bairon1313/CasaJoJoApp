@@ -1,5 +1,7 @@
 package com.casajojo.pedido.config;
 
+import java.time.Clock;
+import java.time.ZoneId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,8 +24,7 @@ public class RestClientConfig {
     @Bean
     public RestClient menuRestClient() {
 
-        SimpleClientHttpRequestFactory requestFactory =
-                new SimpleClientHttpRequestFactory();
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
 
         // Configura los tiempos maximos de espera.
         requestFactory.setConnectTimeout(connectTimeout);
@@ -33,6 +34,12 @@ public class RestClientConfig {
                 .baseUrl(menuUrl)
                 .requestFactory(requestFactory)
                 .build();
+    }
+
+    // Configura la hora oficial utilizada por las reglas de negocio.
+    @Bean
+    public Clock pedidoClock() {
+        return Clock.system(ZoneId.of("America/Santiago"));
     }
 
 }

@@ -23,6 +23,7 @@ public class ClienteService {
     private final ClienteRepository clienteRepository;
     private final ClienteMapper clienteMapper;
 
+    // Lista todos los clientes registrados.
     @Transactional(readOnly = true)
     public List<ClienteResponse> listarClientes() {
         return clienteRepository.findAll().stream()
@@ -30,6 +31,7 @@ public class ClienteService {
                 .toList();
     }
 
+    // Lista solamente los clientes activos.
     @Transactional(readOnly = true)
     public List<ClienteResponse> listarClientesActivos() {
         return clienteRepository.findByActivoTrue().stream()
@@ -37,100 +39,175 @@ public class ClienteService {
                 .toList();
     }
 
+    // Busca un cliente mediante su identificador.
     @Transactional(readOnly = true)
     public ClienteResponse buscarClientePorId(Integer idCliente) {
         Cliente cliente = obtenerClienteEntidad(idCliente);
+
         return clienteMapper.toResponse(cliente);
     }
 
+    // Busca un cliente utilizando su telefono normalizado.
     @Transactional(readOnly = true)
     public ClienteResponse buscarClientePorTelefono(String telefono) {
-        Cliente cliente = clienteRepository.findByTelefono(telefono.trim())
+
+        String telefonoNormalizado = normalizarTelefono(telefono);
+
+        Cliente cliente = clienteRepository
+                .findByTelefono(telefonoNormalizado)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "No se encontró un cliente con teléfono " + telefono));
+                        "No se encontró un cliente con el teléfono indicado"));
+
         return clienteMapper.toResponse(cliente);
     }
 
+    // Busca clientes por coincidencias en el nombre.
     @Transactional(readOnly = true)
     public List<ClienteResponse> buscarClientesPorNombre(String nombre) {
-        return clienteRepository.findByNombreContainingIgnoreCase(nombre.trim()).stream()
+
+        if (nombre == null || nombre.isBlank()) {
+            throw new BusinessException(
+                    "Debe ingresar un nombre para realizar la búsqueda");
+        }
+
+        return clienteRepository
+                .findByNombreContainingIgnoreCase(nombre.trim())
+                .stream()
                 .map(clienteMapper::toResponse)
                 .toList();
     }
 
+    // Registra un nuevo cliente evitando telefonos duplicados.
     @Transactional
     public ClienteResponse crearCliente(ClienteRequest request) {
-        validarDatosEmpresa(request);
 
-        String telefonoLimpio = request.getTelefono().trim();
-        if (clienteRepository.existsByTelefono(telefonoLimpio)) {
+        String telefonoNormalizado = normalizarTelefono(request.getTelefono());
+
+        if (clienteRepository.existsByTelefono(telefonoNormalizado)) {
             throw new ResourceConflictException(
-                    "Ya existe un cliente registrado con el teléfono " + telefonoLimpio);
+                    "Ya existe un cliente registrado con el teléfono indicado");
         }
 
         Cliente cliente = clienteMapper.toEntity(request);
-        return clienteMapper.toResponse(clienteRepository.save(cliente));
+        cliente.setTelefono(telefonoNormalizado);
+
+        return clienteMapper.toResponse(
+                clienteRepository.save(cliente));
     }
 
+    // Identifica un cliente existente o registra uno nuevo.
     @Transactional
-    public ClienteResponse ingresarORegistrarCliente(ClienteRequest request) {
-        validarDatosEmpresa(request);
+    public ClienteResponse ingresarORegistrarCliente(
+            ClienteRequest request) {
 
-        String telefonoLimpio = request.getTelefono().trim();
-        Cliente cliente = clienteRepository.findByTelefono(telefonoLimpio)
-                .map(existente -> {
-                    clienteMapper.updateEntity(request, existente);
-                    existente.setActivo(true);
-                    return existente;
-                })
-                .orElseGet(() -> clienteMapper.toEntity(request));
+        String telefonoNormalizado = normalizarTelefono(request.getTelefono());
 
-        return clienteMapper.toResponse(clienteRepository.save(cliente));
+        Cliente cliente = clienteRepository
+                .findByTelefono(telefonoNormalizado)
+                .orElse(null);
+
+        if (cliente != null) {
+
+            // Impide reactivar clientes mediante el ingreso.
+            if (!cliente.isActivo()) {
+                throw new BusinessException(
+                        "El cliente se encuentra inactivo");
+            }
+
+            // Conserva los datos del cliente existente.
+            return clienteMapper.toResponse(cliente);
+        }
+
+        // Los nuevos clientes ingresan como activos.
+        Cliente nuevoCliente = clienteMapper.toEntity(request);
+
+        nuevoCliente.setTelefono(telefonoNormalizado);
+        nuevoCliente.setActivo(true);
+
+        return clienteMapper.toResponse(
+                clienteRepository.save(nuevoCliente));
     }
 
+    // Actualiza los datos personales de un cliente.
     @Transactional
-    public ClienteResponse actualizarCliente(Integer idCliente, ClienteRequest request) {
-        validarDatosEmpresa(request);
+    public ClienteResponse actualizarCliente(
+            Integer idCliente, ClienteRequest request) {
 
         Cliente cliente = obtenerClienteEntidad(idCliente);
-        String nuevoTelefono = request.getTelefono().trim();
+
+        String nuevoTelefono = normalizarTelefono(request.getTelefono());
 
         if (!cliente.getTelefono().equals(nuevoTelefono)
                 && clienteRepository.existsByTelefono(nuevoTelefono)) {
+
             throw new ResourceConflictException(
-                    "Ya existe otro cliente registrado con el teléfono " + nuevoTelefono);
+                    "Ya existe otro cliente registrado con el teléfono indicado");
         }
 
+        // Conserva el estado original del cliente.
+        boolean estadoActual = cliente.isActivo();
+
         clienteMapper.updateEntity(request, cliente);
-        return clienteMapper.toResponse(clienteRepository.save(cliente));
+
+        cliente.setTelefono(nuevoTelefono);
+        cliente.setActivo(estadoActual);
+
+        return clienteMapper.toResponse(
+                clienteRepository.save(cliente));
     }
 
+    // Activa o desactiva un cliente.
     @Transactional
-    public ClienteResponse cambiarEstadoCliente(Integer idCliente, boolean activo) {
+    public ClienteResponse cambiarEstadoCliente(
+            Integer idCliente, boolean activo) {
+
         Cliente cliente = obtenerClienteEntidad(idCliente);
+
         cliente.setActivo(activo);
-        return clienteMapper.toResponse(clienteRepository.save(cliente));
+
+        return clienteMapper.toResponse(
+                clienteRepository.save(cliente));
     }
 
+    // Realiza una eliminacion logica del cliente.
     @Transactional
     public void eliminarCliente(Integer idCliente) {
+
         Cliente cliente = obtenerClienteEntidad(idCliente);
+
         cliente.setActivo(false);
+
         clienteRepository.save(cliente);
     }
 
+    // Obtiene la entidad o genera un error si no existe.
     private Cliente obtenerClienteEntidad(Integer idCliente) {
+
         return clienteRepository.findById(idCliente)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No se encontró el cliente con ID " + idCliente));
     }
 
-    private void validarDatosEmpresa(ClienteRequest request) {
-        if (Boolean.TRUE.equals(request.getEsPerfilEmpresa())
-                && (request.getNombreEmpresa() == null || request.getNombreEmpresa().trim().isEmpty())) {
+    // Valida y normaliza el telefono al formato internacional.
+    private String normalizarTelefono(String telefono) {
+
+        if (telefono == null || telefono.isBlank()) {
             throw new BusinessException(
-                    "Debe ingresar el nombre de la empresa para un cliente con convenio");
+                    "El teléfono es obligatorio");
         }
+
+        String telefonoLimpio = telefono.trim();
+
+        if (!telefonoLimpio.matches("^(\\+56)?9[0-9]{8}$")) {
+            throw new BusinessException(
+                    "El teléfono debe tener el formato 912345678 o +56912345678");
+        }
+
+        if (telefonoLimpio.startsWith("+56")) {
+            return telefonoLimpio;
+        }
+
+        return "+56" + telefonoLimpio;
     }
 
 }
