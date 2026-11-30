@@ -81,7 +81,8 @@ import java.time.format.DateTimeFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScreen(
-    viewModel: AdminViewModel = viewModel()
+    viewModel: AdminViewModel = viewModel(),
+    onExplorarRecetasClick: () -> Unit = {}
 ) {
     val listaPlatos by viewModel.listaPlatos.collectAsState()
     val cargando by viewModel.cargando.collectAsState()
@@ -202,6 +203,52 @@ fun AdminScreen(
                     }
                 }
             }
+
+            // ACCESO A LA API EXTERNA DE RECETAS
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = DarkSurface
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+
+                        Text(
+                            text = "Inspiración de Recetas",
+                            color = YellowLogo,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = "Descubre nuevas ideas para los próximos menús.",
+                            color = TextMuted,
+                            fontSize = 13.sp
+                        )
+
+                        Button(
+                            onClick = onExplorarRecetasClick,
+                            enabled = !cargando,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = YellowLogo,
+                                contentColor = DarkBackground
+                            )
+                        ) {
+                            Text(
+                                text = "Explorar Recetas",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
 
             // SECCIÓN 1: ADMINISTRACIÓN DEL MENÚ DIARIO
             item {

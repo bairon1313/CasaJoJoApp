@@ -9,6 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.casajojo.app.ui.screens.admin.AdminScreen
+import com.casajojo.app.ui.screens.admin.RecipesScreen
 import com.casajojo.app.ui.screens.auth.LoginScreen
 import com.casajojo.app.ui.screens.caja.CajaScreen
 import com.casajojo.app.ui.screens.cliente.CarritoScreen
@@ -135,7 +136,23 @@ fun AppNavigation() {
         composable("admin") {
 
             AdminScreen(
-                viewModel = viewModel()
+                viewModel = viewModel(),
+
+                onExplorarRecetasClick = {
+                    navController.navigate("recetas") {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        // RUTA 6: API EXTERNA DE RECETAS
+        composable("recetas") {
+
+            RecipesScreen(
+                onVolverClick = {
+                    navController.popBackStack()
+                }
             )
         }
     }
