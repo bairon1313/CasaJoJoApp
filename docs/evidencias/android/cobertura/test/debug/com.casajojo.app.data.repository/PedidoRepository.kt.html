@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PedidoRepository.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.data.repository</a> &gt; <span class="el_source">PedidoRepository.kt</span></div><h1>PedidoRepository.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.data.repository
+
+import com.casajojo.app.data.remote.PedidoApiService
+import com.casajojo.app.data.remote.RetrofitClient
+import com.casajojo.app.data.remote.dto.PedidoRequestDto
+import com.casajojo.app.data.remote.dto.PedidoDetalleRequestDto
+import com.casajojo.app.data.remote.dto.PedidoResponseDto
+import com.casajojo.app.model.EstadoPedido
+import com.casajojo.app.model.Pedido
+import com.casajojo.app.model.Plato
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import retrofit2.HttpException
+
+<span class="pc" id="L17">class PedidoRepository(</span>
+<span class="pc" id="L18">    private val api: PedidoApiService = RetrofitClient.pedidoApi</span>
+<span class="nc" id="L19">) {</span>
+
+    // Instancia compartida para las pantallas de la aplicación.
+    companion object {
+<span class="pc" id="L23">        val instancia: PedidoRepository by lazy {</span>
+<span class="nc" id="L24">            PedidoRepository()</span>
+        }
+    }
+
+<span class="fc" id="L28">    private val _pedidos = MutableStateFlow&lt;List&lt;Pedido&gt;&gt;(emptyList())</span>
+<span class="fc" id="L29">    val pedidos: StateFlow&lt;List&lt;Pedido&gt;&gt; = _pedidos.asStateFlow()</span>
+
+    // Recupera todos los pedidos registrados.
+<span class="fc" id="L32">    suspend fun cargarPedidos() {</span>
+
+<span class="fc" id="L34">        _pedidos.value = api.listarPedidos()</span>
+<span class="fc" id="L35">            .map { convertirPedido(it) }</span>
+<span class="fc" id="L36">    }</span>
+
+    // Recupera los pedidos de una jornada.
+<span class="fc" id="L39">    suspend fun cargarPedidosPorJornada(fecha: String) {</span>
+
+<span class="fc" id="L41">        _pedidos.value = api.listarPedidosPorJornada(fecha)</span>
+<span class="fc" id="L42">            .map { convertirPedido(it) }</span>
+<span class="fc" id="L43">    }</span>
+
+    // Recupera el historial de un cliente.
+<span class="fc" id="L46">    suspend fun obtenerPedidosCliente(idCliente: Int): List&lt;Pedido&gt; {</span>
+
+<span class="fc" id="L48">        return api.listarPedidosPorCliente(idCliente)</span>
+<span class="fc" id="L49">            .map { convertirPedido(it) }</span>
+    }
+
+    // Registra un pedido en el backend.
+<span class="fc" id="L53">    suspend fun agregarPedido(pedido: Pedido): Pedido {</span>
+
+<span class="fc" id="L55">        val solicitud = crearSolicitud(pedido)</span>
+
+<span class="fc" id="L57">        val registrado = convertirPedido(</span>
+<span class="fc" id="L58">            api.crearPedido(solicitud)</span>
+        )
+
+<span class="fc" id="L61">        actualizarLista(registrado)</span>
+
+<span class="fc" id="L63">        return registrado</span>
+    }
+
+    // Modifica un pedido existente.
+<span class="fc" id="L67">    suspend fun editarPedido(pedido: Pedido): Pedido {</span>
+
+<span class="fc" id="L69">        val actualizado = convertirPedido(</span>
+<span class="fc" id="L70">            api.actualizarPedido(</span>
+<span class="fc" id="L71">                pedido.id,</span>
+<span class="fc" id="L72">                crearSolicitud(pedido)</span>
+            )
+        )
+
+<span class="fc" id="L76">        actualizarLista(actualizado)</span>
+
+<span class="fc" id="L78">        return actualizado</span>
+    }
+
+    // Actualiza el estado del pedido.
+<span class="fc" id="L82">    suspend fun actualizarEstado(</span>
+        idPedido: Int,
+        nuevoEstado: EstadoPedido
+    ) {
+
+<span class="fc" id="L87">        val actualizado = convertirPedido(</span>
+<span class="fc" id="L88">            api.cambiarEstadoPedido(</span>
+<span class="fc" id="L89">                idPedido,</span>
+<span class="fc" id="L90">                nuevoEstado.name</span>
+            )
+        )
+
+<span class="fc" id="L94">        actualizarLista(actualizado)</span>
+<span class="fc" id="L95">    }</span>
+
+    // Cancela un pedido según las reglas del backend.
+<span class="fc" id="L98">    suspend fun cancelarPedido(idPedido: Int) {</span>
+
+<span class="fc" id="L100">        val actualizado = convertirPedido(</span>
+<span class="fc" id="L101">            api.cancelarPedido(idPedido)</span>
+        )
+
+<span class="fc" id="L104">        actualizarLista(actualizado)</span>
+<span class="fc" id="L105">    }</span>
+
+    // Eliminación lógica del pedido.
+<span class="fc" id="L108">    suspend fun eliminarPedido(idPedido: Int) {</span>
+
+<span class="fc" id="L110">        val respuesta = api.eliminarPedido(idPedido)</span>
+
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (!respuesta.isSuccessful) {</span>
+<span class="fc" id="L113">            throw HttpException(respuesta)</span>
+        }
+
+<span class="fc" id="L116">        cargarPedidos()</span>
+<span class="fc" id="L117">    }</span>
+
+    // Construye la solicitud agrupando las cantidades.
+    private fun crearSolicitud(pedido: Pedido): PedidoRequestDto {
+
+<span class="fc bfc" id="L122" title="All 4 branches covered.">        require(pedido.idCliente &gt; 0) {</span>
+<span class="fc" id="L123">            &quot;Cliente no identificado&quot;</span>
+        }
+
+<span class="fc bfc" id="L126" title="All 4 branches covered.">        require(pedido.idMenu &gt; 0) {</span>
+<span class="fc" id="L127">            &quot;Menú no identificado&quot;</span>
+        }
+
+<span class="fc bfc" id="L130" title="All 4 branches covered.">        require(pedido.fechaMenu.isNotBlank()) {</span>
+<span class="fc" id="L131">            &quot;Fecha del menú no válida&quot;</span>
+        }
+
+<span class="fc bfc" id="L134" title="All 4 branches covered.">        require(pedido.platosSeleccionados.isNotEmpty()) {</span>
+<span class="fc" id="L135">            &quot;El pedido debe contener al menos un plato&quot;</span>
+        }
+
+<span class="fc" id="L138">        val detalles = pedido.platosSeleccionados</span>
+<span class="fc" id="L139">            .groupingBy { plato -&gt;</span>
+
+<span class="fc" id="L141">                require(plato.idMenu == pedido.idMenu) {</span>
+<span class="fc" id="L142">                    &quot;El plato no pertenece al menú seleccionado&quot;</span>
+                }
+
+<span class="fc" id="L145">                requireNotNull(plato.idMenuDetalle) {</span>
+<span class="fc" id="L146">                    &quot;El plato no pertenece al menú diario&quot;</span>
+<span class="fc" id="L147">                }</span>
+            }
+<span class="fc" id="L149">            .eachCount()</span>
+<span class="fc" id="L150">            .map { (idMenuDetalle, cantidad) -&gt;</span>
+
+<span class="fc" id="L152">                PedidoDetalleRequestDto(</span>
+<span class="fc" id="L153">                    idMenuDetalle = idMenuDetalle,</span>
+<span class="fc" id="L154">                    cantidad = cantidad</span>
+<span class="fc" id="L155">                )</span>
+            }
+
+<span class="fc" id="L158">        return PedidoRequestDto(</span>
+<span class="fc" id="L159">            idCliente = pedido.idCliente,</span>
+<span class="fc" id="L160">            idMenu = pedido.idMenu,</span>
+<span class="fc" id="L161">            fechaMenu = pedido.fechaMenu,</span>
+<span class="fc" id="L162">            tipoCombinacion = pedido.tipoCombinacion,</span>
+<span class="fc" id="L163">            porcionDobleEnsalada = pedido.porcionDobleEnsalada,</span>
+<span class="fc" id="L164">            horaRetiro = pedido.horaRetiro,</span>
+<span class="fc" id="L165">            observaciones = pedido.observaciones,</span>
+<span class="fc" id="L166">            detalles = detalles</span>
+        )
+    }
+
+    // Convierte la respuesta del servidor al modelo Android.
+    private fun convertirPedido(dto: PedidoResponseDto): Pedido {
+
+<span class="fc" id="L173">        val platos = dto.detalles.flatMap { detalle -&gt;</span>
+
+<span class="fc bfc" id="L175" title="All 2 branches covered.">            List(detalle.cantidad) {</span>
+
+<span class="fc" id="L177">                Plato(</span>
+<span class="fc" id="L178">                    id = detalle.idPlato,</span>
+<span class="fc" id="L179">                    nombre = detalle.nombrePlato,</span>
+<span class="fc" id="L180">                    precio = detalle.precioUnitario,</span>
+<span class="fc" id="L181">                    categoria = detalle.categoriaPlato,</span>
+<span class="fc" id="L182">                    disponible = true,</span>
+<span class="fc" id="L183">                    idMenuDetalle = detalle.idMenuDetalle,</span>
+<span class="fc" id="L184">                    idMenu = dto.idMenu</span>
+<span class="fc" id="L185">                )</span>
+<span class="fc" id="L186">            }</span>
+        }
+
+<span class="fc" id="L189">        return Pedido(</span>
+<span class="fc" id="L190">            id = dto.idPedido,</span>
+<span class="fc" id="L191">            nombreCliente = dto.nombreCliente,</span>
+<span class="fc" id="L192">            telefonoCliente = dto.telefonoCliente,</span>
+<span class="fc" id="L193">            platosSeleccionados = platos,</span>
+<span class="fc" id="L194">            observaciones = dto.observaciones,</span>
+<span class="fc" id="L195">            horaRetiro = dto.horaRetiro,</span>
+<span class="fc" id="L196">            estado = EstadoPedido.valueOf(dto.estado),</span>
+<span class="fc" id="L197">            idCliente = dto.idCliente,</span>
+<span class="fc" id="L198">            idMenu = dto.idMenu,</span>
+<span class="fc" id="L199">            fechaMenu = dto.fechaMenu,</span>
+<span class="fc" id="L200">            tipoCombinacion = dto.tipoCombinacion,</span>
+<span class="fc" id="L201">            porcionDobleEnsalada = dto.porcionDobleEnsalada,</span>
+<span class="fc" id="L202">            precioTotal = dto.precioTotal,</span>
+<span class="fc" id="L203">            pedidoMasivo = dto.pedidoMasivo,</span>
+<span class="fc" id="L204">            fechaCreacion = dto.fechaCreacion,</span>
+<span class="fc" id="L205">            fechaActualizacion = dto.fechaActualizacion</span>
+        )
+    }
+
+    // Sincroniza la lista local con la respuesta del backend.
+    private fun actualizarLista(pedido: Pedido) {
+
+<span class="fc" id="L212">        _pedidos.update { lista -&gt;</span>
+
+<span class="pc bpc" id="L214" title="1 of 4 branches missed.">            if (lista.any { it.id == pedido.id }) {</span>
+
+<span class="fc" id="L216">                lista.map {</span>
+<span class="fc bfc" id="L217" title="All 2 branches covered.">                    if (it.id == pedido.id) pedido else it</span>
+                }
+
+            } else {
+
+<span class="fc" id="L222">                lista + pedido</span>
+<span class="fc" id="L223">            }</span>
+        }
+<span class="fc" id="L225">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

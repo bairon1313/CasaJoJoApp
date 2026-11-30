@@ -1,0 +1,1292 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminHomeScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.ui.screens.admin</a> &gt; <span class="el_source">AdminHomeScreen.kt</span></div><h1>AdminHomeScreen.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.ui.screens.admin
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.casajojo.app.R
+import com.casajojo.app.data.remote.dto.MenuDetalleResponseDto
+import com.casajojo.app.model.Plato
+import com.casajojo.app.ui.theme.DarkBackground
+import com.casajojo.app.ui.theme.DarkSurface
+import com.casajojo.app.ui.theme.ErrorRed
+import com.casajojo.app.ui.theme.TextMuted
+import com.casajojo.app.ui.theme.TextWhite
+import com.casajojo.app.ui.theme.YellowLogo
+import com.casajojo.app.viewmodel.AdminViewModel
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+<span class="nc bnc" id="L81" title="All 2 branches missed.">@OptIn(ExperimentalMaterial3Api::class)</span>
+@Composable
+fun AdminScreen(
+<span class="nc" id="L84">    viewModel: AdminViewModel = viewModel(),</span>
+<span class="nc" id="L85">    onExplorarRecetasClick: () -&gt; Unit = {}</span>
+<span class="nc bnc" id="L86" title="All 6 branches missed.">) {</span>
+<span class="nc" id="L87">    val listaPlatos by viewModel.listaPlatos.collectAsState()</span>
+<span class="nc" id="L88">    val cargando by viewModel.cargando.collectAsState()</span>
+<span class="nc" id="L89">    val error by viewModel.error.collectAsState()</span>
+<span class="nc" id="L90">    val mensaje by viewModel.mensaje.collectAsState()</span>
+
+<span class="nc" id="L92">    val fechaSeleccionada by viewModel.fechaSeleccionada.collectAsState()</span>
+<span class="nc" id="L93">    val menuActual by viewModel.menuActual.collectAsState()</span>
+<span class="nc" id="L94">    val detalles by viewModel.detalles.collectAsState()</span>
+<span class="nc" id="L95">    val jornadaConsultada by viewModel.jornadaConsultada.collectAsState()</span>
+
+<span class="nc" id="L97">    val menu = menuActual</span>
+
+<span class="nc" id="L99">    val hoy = LocalDate.now(ZoneId.of(&quot;America/Santiago&quot;))</span>
+<span class="nc" id="L100">    val manana = hoy.plusDays(1)</span>
+<span class="nc" id="L101">    val formatoFecha = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;)</span>
+
+<span class="nc" id="L103">    var platoEditar by remember { mutableStateOf&lt;Plato?&gt;(null) }</span>
+<span class="nc" id="L104">    var platoAgregar by remember { mutableStateOf&lt;Plato?&gt;(null) }</span>
+<span class="nc" id="L105">    var platoEliminar by remember { mutableStateOf&lt;Plato?&gt;(null) }</span>
+
+<span class="nc" id="L107">    var detalleEditar by remember {</span>
+<span class="nc" id="L108">        mutableStateOf&lt;MenuDetalleResponseDto?&gt;(null)</span>
+    }
+
+<span class="nc" id="L111">    var confirmarCierre by remember { mutableStateOf(false) }</span>
+
+<span class="nc" id="L113">    Scaffold(</span>
+<span class="nc" id="L114">        containerColor = DarkBackground,</span>
+<span class="nc" id="L115">        topBar = {</span>
+<span class="nc" id="L116">            TopAppBar(</span>
+<span class="nc" id="L117">                title = {</span>
+<span class="nc" id="L118">                    Row(</span>
+<span class="nc" id="L119">                        verticalAlignment = Alignment.CenterVertically,</span>
+<span class="nc" id="L120">                        horizontalArrangement = Arrangement.spacedBy(10.dp)</span>
+                    ) {
+<span class="nc" id="L122">                        Box(</span>
+<span class="nc" id="L123">                            modifier = Modifier</span>
+<span class="nc" id="L124">                                .size(44.dp)</span>
+<span class="nc" id="L125">                                .clip(CircleShape)</span>
+<span class="nc" id="L126">                                .background(Color.Black),</span>
+<span class="nc" id="L127">                            contentAlignment = Alignment.Center</span>
+                        ) {
+<span class="nc" id="L129">                            Image(</span>
+<span class="nc" id="L130">                                painter = painterResource(id = R.drawable.logo),</span>
+<span class="nc" id="L131">                                contentDescription = &quot;Logo La Casa De JoJo&quot;,</span>
+<span class="nc" id="L132">                                modifier = Modifier</span>
+<span class="nc" id="L133">                                    .fillMaxSize()</span>
+<span class="nc" id="L134">                                    .padding(4.dp),</span>
+<span class="nc" id="L135">                                contentScale = ContentScale.Fit</span>
+                            )
+<span class="nc" id="L137">                        }</span>
+
+<span class="nc" id="L139">                        Text(</span>
+<span class="nc" id="L140">                            text = &quot;Panel Administrador&quot;,</span>
+<span class="nc" id="L141">                            color = YellowLogo,</span>
+<span class="nc" id="L142">                            fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L143">                            fontSize = 20.sp</span>
+                        )
+<span class="nc" id="L145">                    }</span>
+<span class="nc" id="L146">                },</span>
+<span class="nc" id="L147">                colors = TopAppBarDefaults.topAppBarColors(</span>
+<span class="nc" id="L148">                    containerColor = DarkSurface</span>
+                )
+            )
+<span class="nc" id="L151">        }</span>
+<span class="nc" id="L152">    ) { paddingValues -&gt;</span>
+
+<span class="nc" id="L154">        LazyColumn(</span>
+<span class="nc" id="L155">            modifier = Modifier</span>
+<span class="nc" id="L156">                .fillMaxSize()</span>
+<span class="nc" id="L157">                .padding(paddingValues)</span>
+<span class="nc" id="L158">                .padding(horizontal = 14.dp),</span>
+<span class="nc" id="L159">            verticalArrangement = Arrangement.spacedBy(16.dp),</span>
+<span class="nc" id="L160">            contentPadding = PaddingValues(vertical = 14.dp)</span>
+<span class="nc" id="L161">        ) {</span>
+
+            // ESTADO DE LAS OPERACIONES
+<span class="nc" id="L164">            item {</span>
+<span class="nc" id="L165">                Column(</span>
+<span class="nc" id="L166">                    verticalArrangement = Arrangement.spacedBy(6.dp)</span>
+                ) {
+<span class="nc" id="L168">                    TextButton(</span>
+<span class="nc" id="L169">                        onClick = { viewModel.cargarPlatos() },</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">                        enabled = !cargando</span>
+<span class="nc" id="L171">                    ) {</span>
+<span class="nc" id="L172">                        Text(&quot;Actualizar datos&quot;, color = YellowLogo)</span>
+<span class="nc" id="L173">                    }</span>
+
+<span class="nc bnc" id="L175" title="All 2 branches missed.">                    if (cargando) {</span>
+<span class="nc" id="L176">                        LinearProgressIndicator(</span>
+<span class="nc" id="L177">                            modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L178">                            color = YellowLogo,</span>
+<span class="nc" id="L179">                            trackColor = DarkSurface</span>
+                        )
+
+<span class="nc" id="L182">                        Text(</span>
+<span class="nc" id="L183">                            text = &quot;Procesando solicitud...&quot;,</span>
+<span class="nc" id="L184">                            color = TextMuted,</span>
+<span class="nc" id="L185">                            fontSize = 12.sp</span>
+                        )
+                    }
+
+<span class="nc bnc" id="L189" title="All 2 branches missed.">                    error?.let {</span>
+<span class="nc" id="L190">                        Text(</span>
+<span class="nc" id="L191">                            text = it,</span>
+<span class="nc" id="L192">                            color = ErrorRed,</span>
+<span class="nc" id="L193">                            fontSize = 13.sp</span>
+                        )
+<span class="nc" id="L195">                    }</span>
+
+<span class="nc bnc" id="L197" title="All 2 branches missed.">                    mensaje?.let {</span>
+<span class="nc" id="L198">                        Text(</span>
+<span class="nc" id="L199">                            text = it,</span>
+<span class="nc" id="L200">                            color = Color(0xFF81C784),</span>
+<span class="nc" id="L201">                            fontSize = 13.sp</span>
+                        )
+<span class="nc" id="L203">                    }</span>
+<span class="nc" id="L204">                }</span>
+<span class="nc" id="L205">            }</span>
+
+            // ACCESO A LA API EXTERNA DE RECETAS
+<span class="nc" id="L208">            item {</span>
+<span class="nc" id="L209">                Card(</span>
+<span class="nc" id="L210">                    modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L211">                    colors = CardDefaults.cardColors(</span>
+<span class="nc" id="L212">                        containerColor = DarkSurface</span>
+                    ),
+<span class="nc" id="L214">                    shape = RoundedCornerShape(12.dp)</span>
+<span class="nc" id="L215">                ) {</span>
+<span class="nc" id="L216">                    Column(</span>
+<span class="nc" id="L217">                        modifier = Modifier.padding(16.dp),</span>
+<span class="nc" id="L218">                        verticalArrangement = Arrangement.spacedBy(8.dp)</span>
+                    ) {
+
+<span class="nc" id="L221">                        Text(</span>
+<span class="nc" id="L222">                            text = &quot;Inspiración de Recetas&quot;,</span>
+<span class="nc" id="L223">                            color = YellowLogo,</span>
+<span class="nc" id="L224">                            fontSize = 16.sp,</span>
+<span class="nc" id="L225">                            fontWeight = FontWeight.Bold</span>
+                        )
+
+<span class="nc" id="L228">                        Text(</span>
+<span class="nc" id="L229">                            text = &quot;Descubre nuevas ideas para los próximos menús.&quot;,</span>
+<span class="nc" id="L230">                            color = TextMuted,</span>
+<span class="nc" id="L231">                            fontSize = 13.sp</span>
+                        )
+
+<span class="nc" id="L234">                        Button(</span>
+<span class="nc" id="L235">                            onClick = onExplorarRecetasClick,</span>
+<span class="nc bnc" id="L236" title="All 2 branches missed.">                            enabled = !cargando,</span>
+<span class="nc" id="L237">                            modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L238">                            colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L239">                                containerColor = YellowLogo,</span>
+<span class="nc" id="L240">                                contentColor = DarkBackground</span>
+                            )
+<span class="nc" id="L242">                        ) {</span>
+<span class="nc" id="L243">                            Text(</span>
+<span class="nc" id="L244">                                text = &quot;Explorar Recetas&quot;,</span>
+<span class="nc" id="L245">                                fontWeight = FontWeight.Bold</span>
+                            )
+<span class="nc" id="L247">                        }</span>
+<span class="nc" id="L248">                    }</span>
+<span class="nc" id="L249">                }</span>
+<span class="nc" id="L250">            }</span>
+
+
+            // SECCIÓN 1: ADMINISTRACIÓN DEL MENÚ DIARIO
+<span class="nc" id="L254">            item {</span>
+<span class="nc" id="L255">                Card(</span>
+<span class="nc" id="L256">                    modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L257">                    colors = CardDefaults.cardColors(</span>
+<span class="nc" id="L258">                        containerColor = DarkSurface</span>
+                    ),
+<span class="nc" id="L260">                    shape = RoundedCornerShape(12.dp)</span>
+<span class="nc" id="L261">                ) {</span>
+<span class="nc" id="L262">                    Column(</span>
+<span class="nc" id="L263">                        modifier = Modifier.padding(16.dp),</span>
+<span class="nc" id="L264">                        verticalArrangement = Arrangement.spacedBy(10.dp)</span>
+                    ) {
+
+<span class="nc" id="L267">                        Text(</span>
+<span class="nc" id="L268">                            text = &quot;Menú del Día&quot;,</span>
+<span class="nc" id="L269">                            color = TextWhite,</span>
+<span class="nc" id="L270">                            fontSize = 16.sp,</span>
+<span class="nc" id="L271">                            fontWeight = FontWeight.Bold</span>
+                        )
+
+<span class="nc" id="L274">                        Row(</span>
+<span class="nc" id="L275">                            horizontalArrangement = Arrangement.spacedBy(8.dp)</span>
+                        ) {
+<span class="nc" id="L277">                            listOf(</span>
+<span class="nc" id="L278">                                &quot;Hoy&quot; to hoy,</span>
+<span class="nc" id="L279">                                &quot;Mañana&quot; to manana</span>
+<span class="nc" id="L280">                            ).forEach { (etiqueta, fecha) -&gt;</span>
+
+<span class="nc" id="L282">                                FilterChip(</span>
+<span class="nc" id="L283">                                    selected = fechaSeleccionada == fecha,</span>
+<span class="nc bnc" id="L284" title="All 2 branches missed.">                                    enabled = !cargando,</span>
+<span class="nc" id="L285">                                    onClick = {</span>
+<span class="nc" id="L286">                                        viewModel.seleccionarFecha(fecha)</span>
+<span class="nc" id="L287">                                    },</span>
+<span class="nc" id="L288">                                    label = { Text(etiqueta) },</span>
+<span class="nc" id="L289">                                    colors = FilterChipDefaults.filterChipColors(</span>
+<span class="nc" id="L290">                                        selectedContainerColor = YellowLogo,</span>
+<span class="nc" id="L291">                                        selectedLabelColor = DarkBackground,</span>
+<span class="nc" id="L292">                                        containerColor = DarkBackground,</span>
+<span class="nc" id="L293">                                        labelColor = TextMuted</span>
+                                    )
+                                )
+<span class="nc" id="L296">                            }</span>
+<span class="nc" id="L297">                        }</span>
+
+<span class="nc" id="L299">                        Text(</span>
+<span class="nc" id="L300">                            text = &quot;Fecha: ${fechaSeleccionada.format(formatoFecha)}&quot;,</span>
+<span class="nc" id="L301">                            color = YellowLogo,</span>
+<span class="nc" id="L302">                            fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L303">                            fontSize = 13.sp</span>
+                        )
+
+<span class="nc" id="L306">                        HorizontalDivider(</span>
+<span class="nc" id="L307">                            color = TextMuted.copy(alpha = 0.2f)</span>
+                        )
+
+<span class="nc bnc" id="L310" title="All 2 branches missed.">                        if (!jornadaConsultada) {</span>
+
+<span class="nc" id="L312">                            Text(</span>
+<span class="nc bnc" id="L313" title="All 2 branches missed.">                                text = if (cargando) {</span>
+<span class="nc" id="L314">                                    &quot;Consultando jornada...&quot;</span>
+                                } else {
+<span class="nc" id="L316">                                    &quot;Actualiza los datos para consultar la jornada.&quot;</span>
+                                },
+<span class="nc" id="L318">                                color = TextMuted,</span>
+<span class="nc" id="L319">                                fontSize = 13.sp</span>
+                            )
+
+<span class="nc bnc" id="L322" title="All 2 branches missed.">                        } else if (menu == null) {</span>
+
+<span class="nc" id="L324">                            Text(</span>
+<span class="nc" id="L325">                                text = &quot;No existe un menú para esta jornada.&quot;,</span>
+<span class="nc" id="L326">                                color = TextMuted,</span>
+<span class="nc" id="L327">                                fontSize = 13.sp</span>
+                            )
+
+<span class="nc" id="L330">                            Button(</span>
+<span class="nc" id="L331">                                onClick = { viewModel.crearMenu() },</span>
+<span class="nc bnc" id="L332" title="All 2 branches missed.">                                enabled = !cargando,</span>
+<span class="nc" id="L333">                                modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L334">                                colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L335">                                    containerColor = YellowLogo,</span>
+<span class="nc" id="L336">                                    contentColor = DarkBackground</span>
+                                )
+<span class="nc" id="L338">                            ) {</span>
+<span class="nc" id="L339">                                Text(</span>
+<span class="nc" id="L340">                                    text = &quot;Crear Menú&quot;,</span>
+<span class="nc" id="L341">                                    fontWeight = FontWeight.Bold</span>
+                                )
+<span class="nc" id="L343">                            }</span>
+
+<span class="nc" id="L345">                        } else {</span>
+
+<span class="nc" id="L347">                            Text(</span>
+<span class="nc" id="L348">                                text = &quot;Menú #${menu.idMenu}&quot;,</span>
+<span class="nc" id="L349">                                color = TextWhite,</span>
+<span class="nc" id="L350">                                fontWeight = FontWeight.Bold</span>
+                            )
+
+<span class="nc" id="L353">                            Text(</span>
+<span class="nc" id="L354">                                text = &quot;Estado: ${menu.estado}&quot;,</span>
+<span class="nc bnc" id="L355" title="All 2 branches missed.">                                color = if (menu.estado == &quot;PUBLICADO&quot;) {</span>
+<span class="nc" id="L356">                                    Color(0xFF81C784)</span>
+                                } else {
+<span class="nc" id="L358">                                    YellowLogo</span>
+                                },
+<span class="nc" id="L360">                                fontWeight = FontWeight.Bold</span>
+                            )
+
+<span class="nc" id="L363">                            Text(</span>
+<span class="nc" id="L364">                                text = &quot;Platos incorporados: ${detalles.size}&quot;,</span>
+<span class="nc" id="L365">                                color = TextMuted,</span>
+<span class="nc" id="L366">                                fontSize = 13.sp</span>
+                            )
+
+<span class="nc bnc" id="L369" title="All 10 branches missed.">                            when (menu.estado) {</span>
+
+<span class="nc" id="L371">                                &quot;BORRADOR&quot; -&gt; {</span>
+
+<span class="nc" id="L373">                                    Text(</span>
+<span class="nc" id="L374">                                        text = &quot;Agrega platos desde el catálogo antes de publicar.&quot;,</span>
+<span class="nc" id="L375">                                        color = TextMuted,</span>
+<span class="nc" id="L376">                                        fontSize = 12.sp</span>
+                                    )
+
+<span class="nc" id="L379">                                    Button(</span>
+<span class="nc" id="L380">                                        onClick = {</span>
+<span class="nc" id="L381">                                            viewModel.publicarMenu()</span>
+<span class="nc" id="L382">                                        },</span>
+<span class="nc bnc" id="L383" title="All 2 branches missed.">                                        enabled = !cargando &amp;&amp;</span>
+<span class="nc bnc" id="L384" title="All 2 branches missed.">                                                detalles.any { detalle -&gt;</span>
+<span class="nc bnc" id="L385" title="All 2 branches missed.">                                                    detalle.disponible &amp;&amp;</span>
+<span class="nc bnc" id="L386" title="All 2 branches missed.">                                                            listaPlatos.any {</span>
+<span class="nc bnc" id="L387" title="All 2 branches missed.">                                                                it.id == detalle.idPlato &amp;&amp;</span>
+<span class="nc bnc" id="L388" title="All 2 branches missed.">                                                                        it.disponible</span>
+<span class="nc" id="L389">                                                            }</span>
+                                                },
+<span class="nc" id="L391">                                        modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L392">                                        colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L393">                                            containerColor = YellowLogo,</span>
+<span class="nc" id="L394">                                            contentColor = DarkBackground</span>
+                                        )
+<span class="nc" id="L396">                                    ) {</span>
+<span class="nc" id="L397">                                        Text(</span>
+<span class="nc" id="L398">                                            text = &quot;Publicar Menú&quot;,</span>
+<span class="nc" id="L399">                                            fontWeight = FontWeight.Bold</span>
+                                        )
+<span class="nc" id="L401">                                    }</span>
+                                }
+
+<span class="nc" id="L404">                                &quot;PUBLICADO&quot; -&gt; {</span>
+
+<span class="nc" id="L406">                                    Text(</span>
+<span class="nc" id="L407">                                        text = &quot;Los clientes ya pueden consultar este menú.&quot;,</span>
+<span class="nc" id="L408">                                        color = TextMuted,</span>
+<span class="nc" id="L409">                                        fontSize = 12.sp</span>
+                                    )
+
+<span class="nc" id="L412">                                    Button(</span>
+<span class="nc" id="L413">                                        onClick = {</span>
+<span class="nc" id="L414">                                            confirmarCierre = true</span>
+<span class="nc" id="L415">                                        },</span>
+<span class="nc bnc" id="L416" title="All 2 branches missed.">                                        enabled = !cargando,</span>
+<span class="nc" id="L417">                                        modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L418">                                        colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L419">                                            containerColor = ErrorRed,</span>
+<span class="nc" id="L420">                                            contentColor = TextWhite</span>
+                                        )
+<span class="nc" id="L422">                                    ) {</span>
+<span class="nc" id="L423">                                        Text(&quot;Cerrar Menú&quot;)</span>
+<span class="nc" id="L424">                                    }</span>
+                                }
+
+<span class="nc" id="L427">                                &quot;CERRADO&quot; -&gt; {</span>
+<span class="nc" id="L428">                                    Text(</span>
+<span class="nc" id="L429">                                        text = &quot;Esta jornada ya no admite pedidos.&quot;,</span>
+<span class="nc" id="L430">                                        color = TextMuted,</span>
+<span class="nc" id="L431">                                        fontSize = 12.sp</span>
+                                    )
+                                }
+                            }
+                        }
+<span class="nc" id="L436">                    }</span>
+<span class="nc" id="L437">                }</span>
+<span class="nc" id="L438">            }</span>
+
+            // SECCIÓN 2: DETALLES DEL MENÚ DIARIO
+<span class="nc bnc" id="L441" title="All 2 branches missed.">            if (menu != null) {</span>
+
+<span class="nc" id="L443">                item {</span>
+<span class="nc" id="L444">                    Text(</span>
+<span class="nc" id="L445">                        text = &quot;Platos del Menú (${detalles.size})&quot;,</span>
+<span class="nc" id="L446">                        color = TextWhite,</span>
+<span class="nc" id="L447">                        fontSize = 16.sp,</span>
+<span class="nc" id="L448">                        fontWeight = FontWeight.Bold</span>
+                    )
+<span class="nc" id="L450">                }</span>
+
+<span class="nc bnc" id="L452" title="All 2 branches missed.">                if (detalles.isEmpty()) {</span>
+<span class="nc" id="L453">                    item {</span>
+<span class="nc" id="L454">                        Text(</span>
+<span class="nc" id="L455">                            text = &quot;Todavía no has incorporado platos.&quot;,</span>
+<span class="nc" id="L456">                            color = TextMuted,</span>
+<span class="nc" id="L457">                            fontSize = 13.sp</span>
+                        )
+<span class="nc" id="L459">                    }</span>
+                }
+
+<span class="nc" id="L462">                items(</span>
+<span class="nc" id="L463">                    items = detalles,</span>
+<span class="nc" id="L464">                    key = { &quot;detalle_${it.idMenuDetalle}&quot; }</span>
+                ) { detalle -&gt;
+
+<span class="nc" id="L467">                    Card(</span>
+<span class="nc" id="L468">                        modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L469">                        colors = CardDefaults.cardColors(</span>
+<span class="nc" id="L470">                            containerColor = DarkSurface</span>
+                        )
+<span class="nc" id="L472">                    ) {</span>
+<span class="nc" id="L473">                        Column(</span>
+<span class="nc" id="L474">                            modifier = Modifier.padding(14.dp),</span>
+<span class="nc" id="L475">                            verticalArrangement = Arrangement.spacedBy(6.dp)</span>
+                        ) {
+<span class="nc" id="L477">                            Text(</span>
+<span class="nc" id="L478">                                text = detalle.nombrePlato,</span>
+<span class="nc" id="L479">                                color = TextWhite,</span>
+<span class="nc" id="L480">                                fontWeight = FontWeight.Bold</span>
+                            )
+
+<span class="nc" id="L483">                            Text(</span>
+<span class="nc" id="L484">                                text = detalle.codigoCategoria,</span>
+<span class="nc" id="L485">                                color = TextMuted,</span>
+<span class="nc" id="L486">                                fontSize = 11.sp</span>
+                            )
+
+<span class="nc" id="L489">                            Text(</span>
+<span class="nc" id="L490">                                text = &quot;Precio del menú: $${detalle.precioMenu}&quot;,</span>
+<span class="nc" id="L491">                                color = YellowLogo,</span>
+<span class="nc" id="L492">                                fontWeight = FontWeight.Bold</span>
+                            )
+
+<span class="nc" id="L495">                            Row(</span>
+<span class="nc" id="L496">                                modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L497">                                horizontalArrangement = Arrangement.SpaceBetween,</span>
+<span class="nc" id="L498">                                verticalAlignment = Alignment.CenterVertically</span>
+                            ) {
+<span class="nc" id="L500">                                Text(</span>
+<span class="nc bnc" id="L501" title="All 2 branches missed.">                                    text = if (detalle.disponible) {</span>
+<span class="nc" id="L502">                                        &quot;Disponible&quot;</span>
+                                    } else {
+<span class="nc" id="L504">                                        &quot;Agotado / No disponible&quot;</span>
+                                    },
+<span class="nc" id="L506">                                    color = TextMuted,</span>
+<span class="nc" id="L507">                                    fontSize = 12.sp</span>
+                                )
+
+<span class="nc" id="L510">                                Switch(</span>
+<span class="nc" id="L511">                                    checked = detalle.disponible,</span>
+<span class="nc bnc" id="L512" title="All 2 branches missed.">                                    enabled = !cargando &amp;&amp;</span>
+<span class="nc bnc" id="L513" title="All 2 branches missed.">                                            menu.estado != &quot;CERRADO&quot;,</span>
+<span class="nc" id="L514">                                    onCheckedChange = {</span>
+<span class="nc" id="L515">                                        viewModel.cambiarDisponibilidadDetalle(</span>
+<span class="nc" id="L516">                                            detalle</span>
+                                        )
+<span class="nc" id="L518">                                    },</span>
+<span class="nc" id="L519">                                    colors = SwitchDefaults.colors(</span>
+<span class="nc" id="L520">                                        checkedTrackColor = YellowLogo</span>
+                                    )
+                                )
+<span class="nc" id="L523">                            }</span>
+
+<span class="nc bnc" id="L525" title="All 2 branches missed.">                            if (menu.estado == &quot;BORRADOR&quot;) {</span>
+
+<span class="nc" id="L527">                                Row(</span>
+                                    horizontalArrangement =
+<span class="nc" id="L529">                                        Arrangement.spacedBy(8.dp)</span>
+                                ) {
+
+<span class="nc" id="L532">                                    TextButton(</span>
+<span class="nc" id="L533">                                        onClick = {</span>
+<span class="nc" id="L534">                                            viewModel.limpiarError()</span>
+<span class="nc" id="L535">                                            detalleEditar = detalle</span>
+<span class="nc" id="L536">                                        },</span>
+<span class="nc bnc" id="L537" title="All 2 branches missed.">                                        enabled = !cargando</span>
+<span class="nc" id="L538">                                    ) {</span>
+<span class="nc" id="L539">                                        Text(</span>
+<span class="nc" id="L540">                                            text = &quot;Editar precio&quot;,</span>
+<span class="nc" id="L541">                                            color = YellowLogo</span>
+                                        )
+<span class="nc" id="L543">                                    }</span>
+
+<span class="nc" id="L545">                                    TextButton(</span>
+<span class="nc" id="L546">                                        onClick = {</span>
+<span class="nc" id="L547">                                            viewModel.eliminarDetalle(</span>
+<span class="nc" id="L548">                                                detalle.idMenuDetalle</span>
+                                            )
+<span class="nc" id="L550">                                        },</span>
+<span class="nc bnc" id="L551" title="All 2 branches missed.">                                        enabled = !cargando</span>
+<span class="nc" id="L552">                                    ) {</span>
+<span class="nc" id="L553">                                        Text(</span>
+<span class="nc" id="L554">                                            text = &quot;Retirar&quot;,</span>
+<span class="nc" id="L555">                                            color = ErrorRed</span>
+                                        )
+<span class="nc" id="L557">                                    }</span>
+<span class="nc" id="L558">                                }</span>
+                            }
+<span class="nc" id="L560">                        }</span>
+<span class="nc" id="L561">                    }</span>
+<span class="nc" id="L562">                }</span>
+            }
+
+            // SECCIÓN 3: REGISTRO DE PLATOS
+<span class="nc" id="L566">            item {</span>
+<span class="nc" id="L567">                Card(</span>
+<span class="nc" id="L568">                    modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L569">                    colors = CardDefaults.cardColors(</span>
+<span class="nc" id="L570">                        containerColor = DarkSurface</span>
+                    ),
+<span class="nc" id="L572">                    shape = RoundedCornerShape(12.dp)</span>
+<span class="nc" id="L573">                ) {</span>
+<span class="nc" id="L574">                    Column(</span>
+<span class="nc" id="L575">                        modifier = Modifier.padding(16.dp),</span>
+<span class="nc" id="L576">                        verticalArrangement = Arrangement.spacedBy(10.dp)</span>
+                    ) {
+
+<span class="nc" id="L579">                        Text(</span>
+<span class="nc" id="L580">                            text = &quot;Agregar Opciones Para La Comanda&quot;,</span>
+<span class="nc" id="L581">                            color = TextWhite,</span>
+<span class="nc" id="L582">                            fontSize = 16.sp,</span>
+<span class="nc" id="L583">                            fontWeight = FontWeight.Bold</span>
+                        )
+
+<span class="nc" id="L586">                        FormularioPlatoAdmin(</span>
+<span class="nc" id="L587">                            plato = null,</span>
+<span class="nc" id="L588">                            cargando = cargando,</span>
+<span class="nc" id="L589">                            errorServidor = error,</span>
+<span class="nc" id="L590">                            onGuardar = {</span>
+                                    nombre, descripcion, precio, categoria, onExito -&gt;
+
+<span class="nc" id="L593">                                viewModel.agregarPlato(</span>
+<span class="nc" id="L594">                                    nombre = nombre,</span>
+<span class="nc" id="L595">                                    descripcion = descripcion,</span>
+<span class="nc" id="L596">                                    precio = precio,</span>
+<span class="nc" id="L597">                                    categoria = categoria,</span>
+<span class="nc" id="L598">                                    onExito = onExito</span>
+                                )
+<span class="nc" id="L600">                            }</span>
+                        )
+<span class="nc" id="L602">                    }</span>
+<span class="nc" id="L603">                }</span>
+<span class="nc" id="L604">            }</span>
+
+            // SECCIÓN 4: CATÁLOGO DE PLATOS
+<span class="nc" id="L607">            item {</span>
+<span class="nc" id="L608">                Text(</span>
+<span class="nc" id="L609">                    text = &quot;Catálogo de Opciones (${listaPlatos.size})&quot;,</span>
+<span class="nc" id="L610">                    color = TextWhite,</span>
+<span class="nc" id="L611">                    fontSize = 16.sp,</span>
+<span class="nc" id="L612">                    fontWeight = FontWeight.Bold</span>
+                )
+<span class="nc" id="L614">            }</span>
+
+<span class="nc" id="L616">            items(</span>
+<span class="nc" id="L617">                items = listaPlatos,</span>
+<span class="nc" id="L618">                key = { &quot;plato_${it.id}&quot; }</span>
+            ) { plato -&gt;
+
+<span class="nc" id="L621">                val incorporado = detalles.any {</span>
+<span class="nc" id="L622">                    it.idPlato == plato.id</span>
+                }
+
+<span class="nc" id="L625">                ItemComponenteAdmin(</span>
+<span class="nc" id="L626">                    plato = plato,</span>
+<span class="nc" id="L627">                    cargando = cargando,</span>
+<span class="nc" id="L628">                    incorporado = incorporado,</span>
+<span class="nc" id="L629">                    puedeAgregar = menu?.estado == &quot;BORRADOR&quot; &amp;&amp;</span>
+<span class="nc" id="L630">                            plato.disponible &amp;&amp;</span>
+<span class="nc" id="L631">                            !incorporado,</span>
+
+<span class="nc" id="L633">                    onToggle = {</span>
+<span class="nc" id="L634">                        viewModel.toggleDisponibilidad(plato.id)</span>
+<span class="nc" id="L635">                    },</span>
+
+<span class="nc" id="L637">                    onEditar = {</span>
+<span class="nc" id="L638">                        viewModel.limpiarError()</span>
+<span class="nc" id="L639">                        platoEditar = plato</span>
+<span class="nc" id="L640">                    },</span>
+
+<span class="nc" id="L642">                    onEliminar = {</span>
+<span class="nc" id="L643">                        platoEliminar = plato</span>
+<span class="nc" id="L644">                    },</span>
+
+<span class="nc" id="L646">                    onAgregarMenu = {</span>
+<span class="nc" id="L647">                        viewModel.limpiarError()</span>
+<span class="nc" id="L648">                        platoAgregar = plato</span>
+<span class="nc" id="L649">                    }</span>
+                )
+<span class="nc" id="L651">            }</span>
+<span class="nc" id="L652">        }</span>
+<span class="nc" id="L653">    }</span>
+
+    // DIÁLOGO PARA EDITAR UN PLATO DEL CATÁLOGO
+<span class="nc bnc" id="L656" title="All 2 branches missed.">    platoEditar?.let { plato -&gt;</span>
+
+<span class="nc" id="L658">        AlertDialog(</span>
+<span class="nc" id="L659">            onDismissRequest = {</span>
+<span class="nc bnc" id="L660" title="All 2 branches missed.">                if (!cargando) platoEditar = null</span>
+<span class="nc" id="L661">            },</span>
+<span class="nc" id="L662">            containerColor = DarkSurface,</span>
+<span class="nc" id="L663">            title = {</span>
+<span class="nc" id="L664">                Text(</span>
+<span class="nc" id="L665">                    text = &quot;Editar Plato&quot;,</span>
+<span class="nc" id="L666">                    color = YellowLogo,</span>
+<span class="nc" id="L667">                    fontWeight = FontWeight.Bold</span>
+                )
+<span class="nc" id="L669">            },</span>
+<span class="nc" id="L670">            text = {</span>
+<span class="nc" id="L671">                Column(</span>
+<span class="nc" id="L672">                    modifier = Modifier.verticalScroll(rememberScrollState())</span>
+                ) {
+<span class="nc" id="L674">                    FormularioPlatoAdmin(</span>
+<span class="nc" id="L675">                        plato = plato,</span>
+<span class="nc" id="L676">                        cargando = cargando,</span>
+<span class="nc" id="L677">                        errorServidor = error,</span>
+<span class="nc" id="L678">                        onGuardar = {</span>
+                                nombre, descripcion, precio, categoria, _ -&gt;
+
+<span class="nc" id="L681">                            viewModel.editarPlato(</span>
+<span class="nc" id="L682">                                plato = plato.copy(</span>
+<span class="nc" id="L683">                                    nombre = nombre.trim(),</span>
+<span class="nc" id="L684">                                    descripcion = descripcion.trim(),</span>
+<span class="nc" id="L685">                                    precio = precio,</span>
+<span class="nc" id="L686">                                    categoria = categoria</span>
+                                ),
+                                onExito = {
+<span class="nc" id="L689">                                    platoEditar = null</span>
+<span class="nc" id="L690">                                }</span>
+                            )
+<span class="nc" id="L692">                        }</span>
+                    )
+<span class="nc" id="L694">                }</span>
+<span class="nc" id="L695">            },</span>
+<span class="nc" id="L696">            confirmButton = {},</span>
+<span class="nc" id="L697">            dismissButton = {</span>
+<span class="nc" id="L698">                TextButton(</span>
+<span class="nc" id="L699">                    onClick = { platoEditar = null },</span>
+<span class="nc bnc" id="L700" title="All 2 branches missed.">                    enabled = !cargando</span>
+<span class="nc" id="L701">                ) {</span>
+<span class="nc" id="L702">                    Text(&quot;Cancelar&quot;, color = TextMuted)</span>
+<span class="nc" id="L703">                }</span>
+<span class="nc" id="L704">            }</span>
+        )
+<span class="nc" id="L706">    }</span>
+
+    // DIÁLOGO PARA INCORPORAR UN PLATO AL MENÚ
+<span class="nc bnc" id="L709" title="All 2 branches missed.">    platoAgregar?.let { plato -&gt;</span>
+
+<span class="nc" id="L711">        DialogoPrecioMenu(</span>
+<span class="nc" id="L712">            titulo = &quot;Agregar al Menú&quot;,</span>
+<span class="nc" id="L713">            nombrePlato = plato.nombre,</span>
+<span class="nc" id="L714">            precioInicial = plato.precio,</span>
+<span class="nc" id="L715">            cargando = cargando,</span>
+<span class="nc" id="L716">            errorServidor = error,</span>
+
+<span class="nc" id="L718">            onCancelar = {</span>
+<span class="nc" id="L719">                platoAgregar = null</span>
+<span class="nc" id="L720">            },</span>
+
+<span class="nc" id="L722">            onConfirmar = { precio -&gt;</span>
+<span class="nc" id="L723">                viewModel.agregarPlatoAlMenu(</span>
+<span class="nc" id="L724">                    plato = plato,</span>
+<span class="nc" id="L725">                    precio = precio,</span>
+                    onExito = {
+<span class="nc" id="L727">                        platoAgregar = null</span>
+<span class="nc" id="L728">                    }</span>
+                )
+<span class="nc" id="L730">            }</span>
+        )
+<span class="nc" id="L732">    }</span>
+
+    // DIÁLOGO PARA ACTUALIZAR EL PRECIO DEL MENÚ
+<span class="nc bnc" id="L735" title="All 2 branches missed.">    detalleEditar?.let { detalle -&gt;</span>
+
+<span class="nc" id="L737">        DialogoPrecioMenu(</span>
+<span class="nc" id="L738">            titulo = &quot;Editar Precio del Menú&quot;,</span>
+<span class="nc" id="L739">            nombrePlato = detalle.nombrePlato,</span>
+<span class="nc" id="L740">            precioInicial = detalle.precioMenu,</span>
+<span class="nc" id="L741">            cargando = cargando,</span>
+<span class="nc" id="L742">            errorServidor = error,</span>
+
+<span class="nc" id="L744">            onCancelar = {</span>
+<span class="nc" id="L745">                detalleEditar = null</span>
+<span class="nc" id="L746">            },</span>
+
+<span class="nc" id="L748">            onConfirmar = { precio -&gt;</span>
+<span class="nc" id="L749">                viewModel.editarPrecioMenu(</span>
+<span class="nc" id="L750">                    detalle = detalle,</span>
+<span class="nc" id="L751">                    precio = precio,</span>
+                    onExito = {
+<span class="nc" id="L753">                        detalleEditar = null</span>
+<span class="nc" id="L754">                    }</span>
+                )
+<span class="nc" id="L756">            }</span>
+        )
+<span class="nc" id="L758">    }</span>
+
+    // CONFIRMACIÓN DE DESACTIVACIÓN
+<span class="nc bnc" id="L761" title="All 2 branches missed.">    platoEliminar?.let { plato -&gt;</span>
+
+<span class="nc" id="L763">        AlertDialog(</span>
+<span class="nc" id="L764">            onDismissRequest = { platoEliminar = null },</span>
+<span class="nc" id="L765">            containerColor = DarkSurface,</span>
+<span class="nc" id="L766">            title = {</span>
+<span class="nc" id="L767">                Text(&quot;Desactivar Plato&quot;, color = YellowLogo)</span>
+<span class="nc" id="L768">            },</span>
+<span class="nc" id="L769">            text = {</span>
+<span class="nc" id="L770">                Text(</span>
+<span class="nc" id="L771">                    text = &quot;¿Deseas desactivar ${plato.nombre}?&quot;,</span>
+<span class="nc" id="L772">                    color = TextWhite</span>
+                )
+<span class="nc" id="L774">            },</span>
+<span class="nc" id="L775">            confirmButton = {</span>
+<span class="nc" id="L776">                TextButton(</span>
+<span class="nc" id="L777">                    onClick = {</span>
+<span class="nc" id="L778">                        viewModel.eliminarPlato(plato.id)</span>
+<span class="nc" id="L779">                        platoEliminar = null</span>
+<span class="nc" id="L780">                    },</span>
+<span class="nc bnc" id="L781" title="All 2 branches missed.">                    enabled = !cargando</span>
+<span class="nc" id="L782">                ) {</span>
+<span class="nc" id="L783">                    Text(&quot;Desactivar&quot;, color = ErrorRed)</span>
+<span class="nc" id="L784">                }</span>
+<span class="nc" id="L785">            },</span>
+<span class="nc" id="L786">            dismissButton = {</span>
+<span class="nc" id="L787">                TextButton(onClick = { platoEliminar = null }) {</span>
+<span class="nc" id="L788">                    Text(&quot;Cancelar&quot;, color = TextMuted)</span>
+<span class="nc" id="L789">                }</span>
+<span class="nc" id="L790">            }</span>
+        )
+<span class="nc" id="L792">    }</span>
+
+    // CONFIRMACIÓN DEL CIERRE DEL MENÚ
+<span class="nc bnc" id="L795" title="All 2 branches missed.">    if (confirmarCierre) {</span>
+
+<span class="nc" id="L797">        AlertDialog(</span>
+<span class="nc" id="L798">            onDismissRequest = { confirmarCierre = false },</span>
+<span class="nc" id="L799">            containerColor = DarkSurface,</span>
+<span class="nc" id="L800">            title = {</span>
+<span class="nc" id="L801">                Text(&quot;Cerrar Menú&quot;, color = YellowLogo)</span>
+<span class="nc" id="L802">            },</span>
+<span class="nc" id="L803">            text = {</span>
+<span class="nc" id="L804">                Text(</span>
+<span class="nc" id="L805">                    text = &quot;Los clientes ya no podrán realizar nuevos pedidos para esta jornada.&quot;,</span>
+<span class="nc" id="L806">                    color = TextWhite</span>
+                )
+<span class="nc" id="L808">            },</span>
+<span class="nc" id="L809">            confirmButton = {</span>
+<span class="nc" id="L810">                TextButton(</span>
+<span class="nc" id="L811">                    onClick = {</span>
+<span class="nc" id="L812">                        viewModel.cerrarMenu()</span>
+<span class="nc" id="L813">                        confirmarCierre = false</span>
+<span class="nc" id="L814">                    },</span>
+<span class="nc bnc" id="L815" title="All 2 branches missed.">                    enabled = !cargando</span>
+<span class="nc" id="L816">                ) {</span>
+<span class="nc" id="L817">                    Text(&quot;Cerrar Menú&quot;, color = ErrorRed)</span>
+<span class="nc" id="L818">                }</span>
+<span class="nc" id="L819">            },</span>
+<span class="nc" id="L820">            dismissButton = {</span>
+<span class="nc" id="L821">                TextButton(</span>
+<span class="nc" id="L822">                    onClick = { confirmarCierre = false }</span>
+<span class="nc" id="L823">                ) {</span>
+<span class="nc" id="L824">                    Text(&quot;Cancelar&quot;, color = TextMuted)</span>
+<span class="nc" id="L825">                }</span>
+<span class="nc" id="L826">            }</span>
+        )
+    }
+<span class="nc" id="L829">}</span>
+
+// FORMULARIO REUTILIZABLE PARA CREAR Y EDITAR PLATOS
+@Composable
+private fun FormularioPlatoAdmin(
+    plato: Plato?,
+    cargando: Boolean,
+    errorServidor: String?,
+    onGuardar: (
+        String,
+        String,
+        Int,
+        String,
+        () -&gt; Unit
+    ) -&gt; Unit
+<span class="nc" id="L844">) {</span>
+
+<span class="nc" id="L846">    val categorias = listOf(</span>
+<span class="nc" id="L847">        &quot;PROTEINA&quot;,</span>
+<span class="nc" id="L848">        &quot;FONDO&quot;,</span>
+<span class="nc" id="L849">        &quot;ACOMPAÑAMIENTO&quot;,</span>
+<span class="nc" id="L850">        &quot;ENSALADA&quot;,</span>
+<span class="nc" id="L851">        &quot;POSTRE&quot;,</span>
+<span class="nc" id="L852">        &quot;BEBIDA&quot;</span>
+    )
+
+<span class="nc bnc" id="L855" title="All 2 branches missed.">    var nombre by remember(plato?.id) {</span>
+<span class="nc bnc" id="L856" title="All 4 branches missed.">        mutableStateOf(plato?.nombre.orEmpty())</span>
+    }
+
+<span class="nc bnc" id="L859" title="All 2 branches missed.">    var descripcion by remember(plato?.id) {</span>
+<span class="nc bnc" id="L860" title="All 4 branches missed.">        mutableStateOf(plato?.descripcion.orEmpty())</span>
+    }
+
+<span class="nc bnc" id="L863" title="All 2 branches missed.">    var precio by remember(plato?.id) {</span>
+<span class="nc bnc" id="L864" title="All 4 branches missed.">        mutableStateOf(plato?.precio?.toString().orEmpty())</span>
+    }
+
+<span class="nc bnc" id="L867" title="All 2 branches missed.">    var categoria by remember(plato?.id) {</span>
+<span class="nc bnc" id="L868" title="All 4 branches missed.">        mutableStateOf(plato?.categoria ?: categorias.first())</span>
+    }
+
+<span class="nc" id="L871">    var errorLocal by remember {</span>
+<span class="nc" id="L872">        mutableStateOf&lt;String?&gt;(null)</span>
+    }
+
+<span class="nc" id="L875">    Column(</span>
+<span class="nc" id="L876">        verticalArrangement = Arrangement.spacedBy(10.dp)</span>
+    ) {
+
+<span class="nc" id="L879">        LazyRow(</span>
+<span class="nc" id="L880">            modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L881">            horizontalArrangement = Arrangement.spacedBy(8.dp)</span>
+<span class="nc bnc" id="L882" title="All 2 branches missed.">        ) {</span>
+
+<span class="nc" id="L884">            items(categorias) { opcion -&gt;</span>
+
+<span class="nc" id="L886">                FilterChip(</span>
+<span class="nc" id="L887">                    selected = categoria == opcion,</span>
+<span class="nc" id="L888">                    enabled = !cargando,</span>
+<span class="nc" id="L889">                    onClick = {</span>
+<span class="nc" id="L890">                        categoria = opcion</span>
+<span class="nc" id="L891">                        errorLocal = null</span>
+<span class="nc" id="L892">                    },</span>
+<span class="nc" id="L893">                    label = {</span>
+<span class="nc" id="L894">                        Text(opcion, fontSize = 11.sp)</span>
+<span class="nc" id="L895">                    },</span>
+<span class="nc" id="L896">                    colors = FilterChipDefaults.filterChipColors(</span>
+<span class="nc" id="L897">                        selectedContainerColor = YellowLogo,</span>
+<span class="nc" id="L898">                        selectedLabelColor = DarkBackground,</span>
+<span class="nc" id="L899">                        containerColor = DarkBackground,</span>
+<span class="nc" id="L900">                        labelColor = TextMuted</span>
+                    )
+                )
+<span class="nc" id="L903">            }</span>
+<span class="nc" id="L904">        }</span>
+
+<span class="nc" id="L906">        CampoAdmin(</span>
+<span class="nc" id="L907">            valor = nombre,</span>
+<span class="nc" id="L908">            etiqueta = &quot;Nombre de la Opción&quot;,</span>
+<span class="nc bnc" id="L909" title="All 2 branches missed.">            habilitado = !cargando,</span>
+<span class="nc" id="L910">            onValueChange = {</span>
+<span class="nc" id="L911">                nombre = it.take(100)</span>
+<span class="nc" id="L912">                errorLocal = null</span>
+<span class="nc" id="L913">            }</span>
+        )
+
+<span class="nc" id="L916">        CampoAdmin(</span>
+<span class="nc" id="L917">            valor = descripcion,</span>
+<span class="nc" id="L918">            etiqueta = &quot;Descripción (Opcional)&quot;,</span>
+<span class="nc bnc" id="L919" title="All 2 branches missed.">            habilitado = !cargando,</span>
+<span class="nc" id="L920">            onValueChange = {</span>
+<span class="nc" id="L921">                descripcion = it.take(500)</span>
+<span class="nc" id="L922">                errorLocal = null</span>
+<span class="nc" id="L923">            }</span>
+        )
+
+<span class="nc" id="L926">        CampoAdmin(</span>
+<span class="nc" id="L927">            valor = precio,</span>
+<span class="nc" id="L928">            etiqueta = &quot;Precio Individual ($)&quot;,</span>
+<span class="nc bnc" id="L929" title="All 2 branches missed.">            habilitado = !cargando,</span>
+<span class="nc" id="L930">            numerico = true,</span>
+<span class="nc" id="L931">            onValueChange = {</span>
+<span class="nc" id="L932">                precio = it</span>
+<span class="nc bnc" id="L933" title="All 4 branches missed.">                    .filter { caracter -&gt; caracter in '0'..'9' }</span>
+<span class="nc" id="L934">                    .take(10)</span>
+
+<span class="nc" id="L936">                errorLocal = null</span>
+<span class="nc" id="L937">            }</span>
+        )
+
+<span class="nc bnc" id="L940" title="All 2 branches missed.">        errorLocal?.let {</span>
+<span class="nc" id="L941">            Text(</span>
+<span class="nc" id="L942">                text = it,</span>
+<span class="nc" id="L943">                color = ErrorRed,</span>
+<span class="nc" id="L944">                fontSize = 12.sp</span>
+            )
+<span class="nc" id="L946">        }</span>
+
+<span class="nc bnc" id="L948" title="All 2 branches missed.">        errorServidor?.let {</span>
+<span class="nc" id="L949">            Text(</span>
+<span class="nc" id="L950">                text = it,</span>
+<span class="nc" id="L951">                color = ErrorRed,</span>
+<span class="nc" id="L952">                fontSize = 12.sp</span>
+            )
+<span class="nc" id="L954">        }</span>
+
+<span class="nc" id="L956">        Button(</span>
+<span class="nc bnc" id="L957" title="All 4 branches missed.">            onClick = {</span>
+
+<span class="nc" id="L959">                val precioInt = precio.toIntOrNull()</span>
+
+<span class="nc" id="L961">                when {</span>
+
+<span class="nc bnc" id="L963" title="All 2 branches missed.">                    nombre.isBlank() -&gt; {</span>
+<span class="nc" id="L964">                        errorLocal = &quot;Ingresa el nombre del plato&quot;</span>
+                    }
+
+<span class="nc bnc" id="L967" title="All 4 branches missed.">                    precioInt == null || precioInt &lt; 0 -&gt; {</span>
+<span class="nc" id="L968">                        errorLocal = &quot;Ingresa un precio válido&quot;</span>
+                    }
+
+                    else -&gt; {
+
+<span class="nc" id="L973">                        onGuardar(</span>
+<span class="nc" id="L974">                            nombre,</span>
+<span class="nc" id="L975">                            descripcion,</span>
+<span class="nc" id="L976">                            precioInt,</span>
+<span class="nc" id="L977">                            categoria</span>
+                        ) {
+
+                            // Limpia el formulario solo después del éxito.
+<span class="nc bnc" id="L981" title="All 2 branches missed.">                            if (plato == null) {</span>
+<span class="nc" id="L982">                                nombre = &quot;&quot;</span>
+<span class="nc" id="L983">                                descripcion = &quot;&quot;</span>
+<span class="nc" id="L984">                                precio = &quot;&quot;</span>
+<span class="nc" id="L985">                                errorLocal = null</span>
+                            }
+<span class="nc" id="L987">                        }</span>
+                    }
+                }
+<span class="nc" id="L990">            },</span>
+<span class="nc bnc" id="L991" title="All 2 branches missed.">            enabled = !cargando,</span>
+<span class="nc" id="L992">            modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L993">            colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L994">                containerColor = YellowLogo,</span>
+<span class="nc" id="L995">                contentColor = DarkBackground</span>
+            )
+<span class="nc" id="L997">        ) {</span>
+
+<span class="nc" id="L999">            Icon(</span>
+<span class="nc bnc" id="L1000" title="All 2 branches missed.">                imageVector = if (plato == null) {</span>
+<span class="nc" id="L1001">                    Icons.Default.Add</span>
+                } else {
+<span class="nc" id="L1003">                    Icons.Default.Edit</span>
+                },
+<span class="nc" id="L1005">                contentDescription = null</span>
+            )
+
+<span class="nc" id="L1008">            Spacer(modifier = Modifier.width(6.dp))</span>
+
+<span class="nc" id="L1010">            Text(</span>
+<span class="nc bnc" id="L1011" title="All 2 branches missed.">                text = if (plato == null) {</span>
+<span class="nc" id="L1012">                    &quot;Guardar Opción&quot;</span>
+                } else {
+<span class="nc" id="L1014">                    &quot;Guardar Cambios&quot;</span>
+                },
+<span class="nc" id="L1016">                fontWeight = FontWeight.Bold</span>
+            )
+<span class="nc" id="L1018">        }</span>
+<span class="nc" id="L1019">    }</span>
+<span class="nc" id="L1020">}</span>
+
+// TARJETA DE CADA PLATO DEL CATÁLOGO
+@Composable
+private fun ItemComponenteAdmin(
+    plato: Plato,
+    cargando: Boolean,
+    incorporado: Boolean,
+    puedeAgregar: Boolean,
+    onToggle: () -&gt; Unit,
+    onEditar: () -&gt; Unit,
+    onEliminar: () -&gt; Unit,
+    onAgregarMenu: () -&gt; Unit
+<span class="nc" id="L1033">) {</span>
+
+<span class="nc" id="L1035">    Card(</span>
+<span class="nc" id="L1036">        modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L1037">        colors = CardDefaults.cardColors(</span>
+<span class="nc bnc" id="L1038" title="All 2 branches missed.">            containerColor = if (plato.disponible) {</span>
+<span class="nc" id="L1039">                DarkSurface</span>
+            } else {
+<span class="nc" id="L1041">                DarkSurface.copy(alpha = 0.5f)</span>
+            }
+        )
+<span class="nc" id="L1044">    ) {</span>
+<span class="nc" id="L1045">        Column(</span>
+<span class="nc" id="L1046">            modifier = Modifier.padding(14.dp),</span>
+<span class="nc" id="L1047">            verticalArrangement = Arrangement.spacedBy(8.dp)</span>
+        ) {
+
+<span class="nc" id="L1050">            Row(</span>
+<span class="nc" id="L1051">                modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L1052">                verticalAlignment = Alignment.CenterVertically</span>
+            ) {
+
+<span class="nc" id="L1055">                Column(</span>
+<span class="nc" id="L1056">                    modifier = Modifier.weight(1f)</span>
+                ) {
+
+<span class="nc" id="L1059">                    Surface(</span>
+<span class="nc" id="L1060">                        color = YellowLogo.copy(alpha = 0.2f),</span>
+<span class="nc" id="L1061">                        shape = RoundedCornerShape(4.dp)</span>
+<span class="nc" id="L1062">                    ) {</span>
+<span class="nc" id="L1063">                        Text(</span>
+<span class="nc" id="L1064">                            text = plato.categoria,</span>
+<span class="nc" id="L1065">                            color = YellowLogo,</span>
+<span class="nc" id="L1066">                            fontSize = 10.sp,</span>
+<span class="nc" id="L1067">                            fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L1068">                            modifier = Modifier.padding(</span>
+<span class="nc" id="L1069">                                horizontal = 6.dp,</span>
+<span class="nc" id="L1070">                                vertical = 2.dp</span>
+                            )
+                        )
+<span class="nc" id="L1073">                    }</span>
+
+<span class="nc" id="L1075">                    Text(</span>
+<span class="nc" id="L1076">                        text = plato.nombre,</span>
+<span class="nc bnc" id="L1077" title="All 2 branches missed.">                        color = if (plato.disponible) {</span>
+<span class="nc" id="L1078">                            TextWhite</span>
+                        } else {
+<span class="nc" id="L1080">                            TextMuted</span>
+                        },
+<span class="nc" id="L1082">                        fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L1083">                        fontSize = 15.sp</span>
+                    )
+
+<span class="nc bnc" id="L1086" title="All 4 branches missed.">                    if (plato.descripcion.isNotBlank()) {</span>
+<span class="nc" id="L1087">                        Text(</span>
+<span class="nc" id="L1088">                            text = plato.descripcion,</span>
+<span class="nc" id="L1089">                            color = TextMuted,</span>
+<span class="nc" id="L1090">                            fontSize = 12.sp</span>
+                        )
+                    }
+
+<span class="nc" id="L1094">                    Text(</span>
+<span class="nc" id="L1095">                        text = &quot;Precio catálogo: $${plato.precio}&quot;,</span>
+<span class="nc" id="L1096">                        color = YellowLogo,</span>
+<span class="nc" id="L1097">                        fontSize = 12.sp</span>
+                    )
+<span class="nc" id="L1099">                }</span>
+
+<span class="nc" id="L1101">                Switch(</span>
+<span class="nc" id="L1102">                    checked = plato.disponible,</span>
+<span class="nc bnc" id="L1103" title="All 2 branches missed.">                    enabled = !cargando,</span>
+<span class="nc" id="L1104">                    onCheckedChange = { onToggle() },</span>
+<span class="nc" id="L1105">                    colors = SwitchDefaults.colors(</span>
+<span class="nc" id="L1106">                        checkedTrackColor = YellowLogo,</span>
+<span class="nc" id="L1107">                        uncheckedTrackColor = DarkBackground</span>
+                    )
+                )
+<span class="nc" id="L1110">            }</span>
+
+<span class="nc" id="L1112">            Row(</span>
+<span class="nc" id="L1113">                modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L1114">                horizontalArrangement = Arrangement.End,</span>
+<span class="nc" id="L1115">                verticalAlignment = Alignment.CenterVertically</span>
+            ) {
+
+<span class="nc" id="L1118">                IconButton(</span>
+<span class="nc" id="L1119">                    onClick = onEditar,</span>
+<span class="nc bnc" id="L1120" title="All 2 branches missed.">                    enabled = !cargando</span>
+<span class="nc" id="L1121">                ) {</span>
+<span class="nc" id="L1122">                    Icon(</span>
+<span class="nc" id="L1123">                        imageVector = Icons.Default.Edit,</span>
+<span class="nc" id="L1124">                        contentDescription = &quot;Editar plato&quot;,</span>
+<span class="nc" id="L1125">                        tint = YellowLogo</span>
+                    )
+<span class="nc" id="L1127">                }</span>
+
+<span class="nc" id="L1129">                IconButton(</span>
+<span class="nc" id="L1130">                    onClick = onEliminar,</span>
+<span class="nc bnc" id="L1131" title="All 4 branches missed.">                    enabled = !cargando &amp;&amp; plato.disponible</span>
+<span class="nc" id="L1132">                ) {</span>
+<span class="nc" id="L1133">                    Icon(</span>
+<span class="nc" id="L1134">                        imageVector = Icons.Default.Delete,</span>
+<span class="nc" id="L1135">                        contentDescription = &quot;Desactivar plato&quot;,</span>
+<span class="nc" id="L1136">                        tint = ErrorRed</span>
+                    )
+<span class="nc" id="L1138">                }</span>
+<span class="nc" id="L1139">            }</span>
+
+<span class="nc bnc" id="L1141" title="All 2 branches missed.">            if (incorporado) {</span>
+
+<span class="nc" id="L1143">                Text(</span>
+<span class="nc" id="L1144">                    text = &quot;Incluido en el menú seleccionado&quot;,</span>
+<span class="nc" id="L1145">                    color = Color(0xFF81C784),</span>
+<span class="nc" id="L1146">                    fontSize = 12.sp</span>
+                )
+
+<span class="nc bnc" id="L1149" title="All 2 branches missed.">            } else if (puedeAgregar) {</span>
+
+<span class="nc" id="L1151">                Button(</span>
+<span class="nc" id="L1152">                    onClick = onAgregarMenu,</span>
+<span class="nc bnc" id="L1153" title="All 2 branches missed.">                    enabled = !cargando,</span>
+<span class="nc" id="L1154">                    modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L1155">                    colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L1156">                        containerColor = YellowLogo,</span>
+<span class="nc" id="L1157">                        contentColor = DarkBackground</span>
+                    )
+<span class="nc" id="L1159">                ) {</span>
+<span class="nc" id="L1160">                    Icon(</span>
+<span class="nc" id="L1161">                        imageVector = Icons.Default.Add,</span>
+<span class="nc" id="L1162">                        contentDescription = null</span>
+                    )
+
+<span class="nc" id="L1165">                    Spacer(modifier = Modifier.width(6.dp))</span>
+
+<span class="nc" id="L1167">                    Text(&quot;Agregar al Menú&quot;)</span>
+<span class="nc" id="L1168">                }</span>
+            }
+<span class="nc" id="L1170">        }</span>
+<span class="nc" id="L1171">    }</span>
+<span class="nc" id="L1172">}</span>
+
+// DIÁLOGO PARA ESTABLECER EL PRECIO DE LA JORNADA
+@Composable
+private fun DialogoPrecioMenu(
+    titulo: String,
+    nombrePlato: String,
+    precioInicial: Int,
+    cargando: Boolean,
+    errorServidor: String?,
+    onCancelar: () -&gt; Unit,
+    onConfirmar: (Int) -&gt; Unit
+<span class="nc" id="L1184">) {</span>
+
+<span class="nc bnc" id="L1186" title="All 4 branches missed.">    var precio by remember(nombrePlato, precioInicial) {</span>
+<span class="nc" id="L1187">        mutableStateOf(precioInicial.toString())</span>
+    }
+
+<span class="nc" id="L1190">    val precioValido = precio.toIntOrNull()</span>
+
+<span class="nc" id="L1192">    AlertDialog(</span>
+<span class="nc bnc" id="L1193" title="All 4 branches missed.">        onDismissRequest = {</span>
+<span class="nc bnc" id="L1194" title="All 2 branches missed.">            if (!cargando) onCancelar()</span>
+<span class="nc" id="L1195">        },</span>
+<span class="nc" id="L1196">        containerColor = DarkSurface,</span>
+<span class="nc" id="L1197">        title = {</span>
+<span class="nc" id="L1198">            Text(</span>
+<span class="nc" id="L1199">                text = titulo,</span>
+<span class="nc" id="L1200">                color = YellowLogo,</span>
+<span class="nc" id="L1201">                fontWeight = FontWeight.Bold</span>
+            )
+<span class="nc" id="L1203">        },</span>
+<span class="nc" id="L1204">        text = {</span>
+<span class="nc" id="L1205">            Column(</span>
+<span class="nc" id="L1206">                verticalArrangement = Arrangement.spacedBy(10.dp)</span>
+            ) {
+
+<span class="nc" id="L1209">                Text(</span>
+<span class="nc" id="L1210">                    text = nombrePlato,</span>
+<span class="nc" id="L1211">                    color = TextWhite</span>
+                )
+
+<span class="nc" id="L1214">                CampoAdmin(</span>
+<span class="nc" id="L1215">                    valor = precio,</span>
+<span class="nc" id="L1216">                    etiqueta = &quot;Precio del Menú ($)&quot;,</span>
+<span class="nc bnc" id="L1217" title="All 2 branches missed.">                    habilitado = !cargando,</span>
+<span class="nc" id="L1218">                    numerico = true,</span>
+<span class="nc" id="L1219">                    onValueChange = {</span>
+<span class="nc" id="L1220">                        precio = it</span>
+<span class="nc bnc" id="L1221" title="All 4 branches missed.">                            .filter { caracter -&gt; caracter in '0'..'9' }</span>
+<span class="nc" id="L1222">                            .take(10)</span>
+<span class="nc" id="L1223">                    }</span>
+                )
+
+<span class="nc bnc" id="L1226" title="All 2 branches missed.">                errorServidor?.let {</span>
+<span class="nc" id="L1227">                    Text(</span>
+<span class="nc" id="L1228">                        text = it,</span>
+<span class="nc" id="L1229">                        color = ErrorRed,</span>
+<span class="nc" id="L1230">                        fontSize = 12.sp</span>
+                    )
+<span class="nc" id="L1232">                }</span>
+<span class="nc" id="L1233">            }</span>
+<span class="nc" id="L1234">        },</span>
+<span class="nc" id="L1235">        confirmButton = {</span>
+<span class="nc" id="L1236">            TextButton(</span>
+<span class="nc" id="L1237">                onClick = {</span>
+<span class="nc bnc" id="L1238" title="All 2 branches missed.">                    precioValido?.let { onConfirmar(it) }</span>
+<span class="nc" id="L1239">                },</span>
+<span class="nc bnc" id="L1240" title="All 2 branches missed.">                enabled = !cargando &amp;&amp;</span>
+<span class="nc bnc" id="L1241" title="All 2 branches missed.">                        precioValido != null &amp;&amp;</span>
+<span class="nc bnc" id="L1242" title="All 2 branches missed.">                        precioValido &gt;= 0</span>
+<span class="nc" id="L1243">            ) {</span>
+<span class="nc" id="L1244">                Text(&quot;Guardar&quot;, color = YellowLogo)</span>
+<span class="nc" id="L1245">            }</span>
+<span class="nc" id="L1246">        },</span>
+<span class="nc" id="L1247">        dismissButton = {</span>
+<span class="nc" id="L1248">            TextButton(</span>
+<span class="nc" id="L1249">                onClick = onCancelar,</span>
+<span class="nc bnc" id="L1250" title="All 2 branches missed.">                enabled = !cargando</span>
+<span class="nc" id="L1251">            ) {</span>
+<span class="nc" id="L1252">                Text(&quot;Cancelar&quot;, color = TextMuted)</span>
+<span class="nc" id="L1253">            }</span>
+<span class="nc" id="L1254">        }</span>
+    )
+<span class="nc" id="L1256">}</span>
+
+// CAMPO DE TEXTO REUTILIZABLE DEL ADMINISTRADOR
+@Composable
+private fun CampoAdmin(
+    valor: String,
+    etiqueta: String,
+    habilitado: Boolean,
+<span class="nc" id="L1264">    numerico: Boolean = false,</span>
+    onValueChange: (String) -&gt; Unit
+<span class="nc bnc" id="L1266" title="All 2 branches missed.">) {</span>
+
+<span class="nc" id="L1268">    OutlinedTextField(</span>
+<span class="nc" id="L1269">        value = valor,</span>
+<span class="nc" id="L1270">        onValueChange = onValueChange,</span>
+<span class="nc" id="L1271">        enabled = habilitado,</span>
+<span class="nc" id="L1272">        label = { Text(etiqueta) },</span>
+<span class="nc" id="L1273">        singleLine = true,</span>
+<span class="nc" id="L1274">        modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L1275">        keyboardOptions = KeyboardOptions(</span>
+<span class="nc bnc" id="L1276" title="All 2 branches missed.">            keyboardType = if (numerico) {</span>
+<span class="nc" id="L1277">                KeyboardType.Number</span>
+            } else {
+<span class="nc" id="L1279">                KeyboardType.Text</span>
+            }
+        ),
+<span class="nc" id="L1282">        colors = OutlinedTextFieldDefaults.colors(</span>
+<span class="nc" id="L1283">            focusedBorderColor = YellowLogo,</span>
+<span class="nc" id="L1284">            unfocusedBorderColor = TextMuted,</span>
+<span class="nc" id="L1285">            focusedLabelColor = YellowLogo,</span>
+<span class="nc" id="L1286">            unfocusedLabelColor = TextMuted,</span>
+<span class="nc" id="L1287">            focusedTextColor = TextWhite,</span>
+<span class="nc" id="L1288">            unfocusedTextColor = TextWhite</span>
+        )
+    )
+<span class="nc" id="L1291">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

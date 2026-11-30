@@ -1,0 +1,697 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CarritoScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.ui.screens.cliente</a> &gt; <span class="el_source">CarritoScreen.kt</span></div><h1>CarritoScreen.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.ui.screens.cliente
+
+import android.app.TimePickerDialog
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.casajojo.app.model.OpcionMenu
+import com.casajojo.app.model.Plato
+import com.casajojo.app.ui.theme.DarkBackground
+import com.casajojo.app.ui.theme.DarkSurface
+import com.casajojo.app.ui.theme.ErrorRed
+import com.casajojo.app.ui.theme.TextMuted
+import com.casajojo.app.ui.theme.TextWhite
+import com.casajojo.app.ui.theme.YellowLogo
+import com.casajojo.app.viewmodel.CarritoViewModel
+import com.casajojo.app.viewmodel.ClienteMenuViewModel
+import com.casajojo.app.viewmodel.ClienteViewModel
+import java.util.Locale
+
+<span class="nc" id="L74">private data class ItemCarritoConEliminar(</span>
+<span class="nc" id="L75">    val idSlot: String,</span>
+<span class="nc" id="L76">    val plato: Plato,</span>
+<span class="nc" id="L77">    val precioCalculado: Int,</span>
+<span class="nc" id="L78">    val onEliminar: () -&gt; Unit</span>
+)
+
+<span class="nc bnc" id="L81" title="All 2 branches missed.">@OptIn(ExperimentalMaterial3Api::class)</span>
+@Composable
+fun CarritoScreen(
+    clienteViewModel: ClienteViewModel,
+    menuViewModel: ClienteMenuViewModel,
+    onVolverClick: () -&gt; Unit,
+<span class="nc" id="L87">    carritoViewModel: CarritoViewModel = viewModel()</span>
+<span class="nc bnc" id="L88" title="All 6 branches missed.">) {</span>
+<span class="nc" id="L89">    val context = LocalContext.current</span>
+
+<span class="nc" id="L91">    val cliente by clienteViewModel.clienteIdentificado.collectAsState()</span>
+<span class="nc" id="L92">    val estadoMenu by menuViewModel.estado.collectAsState()</span>
+<span class="nc" id="L93">    val menuPublicado by menuViewModel.menuPublicado.collectAsState()</span>
+
+<span class="nc" id="L95">    val cargando by carritoViewModel.cargando.collectAsState()</span>
+<span class="nc" id="L96">    val error by carritoViewModel.error.collectAsState()</span>
+<span class="nc" id="L97">    val pedidoConfirmado by carritoViewModel.pedidoConfirmado.collectAsState()</span>
+
+<span class="nc" id="L99">    var horaRetiro by rememberSaveable { mutableStateOf(&quot;&quot;) }</span>
+
+<span class="nc bnc" id="L101" title="All 4 branches missed.">    val bloqueado = cargando || pedidoConfirmado != null</span>
+
+    // Evita abandonar el carrito durante la confirmación.
+<span class="nc" id="L104">    BackHandler(enabled = bloqueado) {}</span>
+
+    // Consolida los productos de la combinación seleccionada.
+<span class="nc" id="L107">    val listaPedido = remember(estadoMenu) {</span>
+<span class="nc" id="L108">        mutableListOf&lt;ItemCarritoConEliminar&gt;().apply {</span>
+
+<span class="nc bnc" id="L110" title="All 2 branches missed.">            if (estadoMenu.tipoCombinacion != OpcionMenu.SOLO_ENSALADA) {</span>
+
+<span class="nc bnc" id="L112" title="All 2 branches missed.">                estadoMenu.proteina?.let {</span>
+<span class="nc" id="L113">                    add(</span>
+<span class="nc" id="L114">                        ItemCarritoConEliminar(</span>
+<span class="nc" id="L115">                            &quot;proteina&quot;, it, it.precio</span>
+<span class="nc" id="L116">                        ) { menuViewModel.removerProteina() }</span>
+<span class="nc" id="L117">                    )</span>
+                }
+
+<span class="nc bnc" id="L120" title="All 2 branches missed.">                estadoMenu.platoFondo1?.let {</span>
+<span class="nc" id="L121">                    add(</span>
+<span class="nc" id="L122">                        ItemCarritoConEliminar(</span>
+<span class="nc" id="L123">                            &quot;fondo1&quot;, it, it.precio</span>
+<span class="nc" id="L124">                        ) { menuViewModel.removerPlatoFondo1() }</span>
+<span class="nc" id="L125">                    )</span>
+                }
+
+<span class="nc bnc" id="L128" title="All 2 branches missed.">                if (estadoMenu.tipoCombinacion == OpcionMenu.DOBLE_PROTEINA) {</span>
+
+<span class="nc bnc" id="L130" title="All 2 branches missed.">                    estadoMenu.platoFondo2?.let {</span>
+<span class="nc" id="L131">                        add(</span>
+<span class="nc" id="L132">                            ItemCarritoConEliminar(</span>
+<span class="nc" id="L133">                                &quot;fondo2&quot;, it, it.precio</span>
+<span class="nc" id="L134">                            ) { menuViewModel.removerPlatoFondo2() }</span>
+<span class="nc" id="L135">                        )</span>
+                    }
+
+                } else {
+
+<span class="nc bnc" id="L140" title="All 2 branches missed.">                    estadoMenu.acompanamiento1?.let {</span>
+<span class="nc" id="L141">                        add(</span>
+<span class="nc" id="L142">                            ItemCarritoConEliminar(</span>
+<span class="nc" id="L143">                                &quot;acomp1&quot;, it, it.precio</span>
+<span class="nc" id="L144">                            ) { menuViewModel.removerAcompanamiento1() }</span>
+<span class="nc" id="L145">                        )</span>
+                    }
+
+                    if (
+<span class="nc bnc" id="L149" title="All 2 branches missed.">                        estadoMenu.tipoCombinacion ==</span>
+<span class="nc" id="L150">                        OpcionMenu.DOBLE_ACOMPANAMIENTO</span>
+                    ) {
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                        estadoMenu.acompanamiento2?.let {</span>
+<span class="nc" id="L153">                            add(</span>
+<span class="nc" id="L154">                                ItemCarritoConEliminar(</span>
+<span class="nc" id="L155">                                    &quot;acomp2&quot;, it, it.precio</span>
+<span class="nc" id="L156">                                ) { menuViewModel.removerAcompanamiento2() }</span>
+<span class="nc" id="L157">                            )</span>
+                        }
+                    }
+                }
+            }
+
+<span class="nc bnc" id="L163" title="All 2 branches missed.">            estadoMenu.ensalada?.let {</span>
+
+<span class="nc bnc" id="L165" title="All 2 branches missed.">                val precio = if (estadoMenu.porcionDobleEnsalada) {</span>
+<span class="nc" id="L166">                    it.precio * 2</span>
+                } else {
+<span class="nc" id="L168">                    it.precio</span>
+                }
+
+<span class="nc" id="L171">                add(</span>
+<span class="nc" id="L172">                    ItemCarritoConEliminar(</span>
+<span class="nc" id="L173">                        &quot;ensalada&quot;, it, precio</span>
+<span class="nc" id="L174">                    ) { menuViewModel.removerEnsalada() }</span>
+<span class="nc" id="L175">                )</span>
+            }
+
+<span class="nc bnc" id="L178" title="All 2 branches missed.">            estadoMenu.postre?.let {</span>
+<span class="nc" id="L179">                add(</span>
+<span class="nc" id="L180">                    ItemCarritoConEliminar(</span>
+<span class="nc" id="L181">                        &quot;postre&quot;, it, it.precio</span>
+<span class="nc" id="L182">                    ) { menuViewModel.removerPostre() }</span>
+<span class="nc" id="L183">                )</span>
+            }
+
+<span class="nc bnc" id="L186" title="All 2 branches missed.">            estadoMenu.bebida?.let {</span>
+<span class="nc" id="L187">                add(</span>
+<span class="nc" id="L188">                    ItemCarritoConEliminar(</span>
+<span class="nc" id="L189">                        &quot;bebida&quot;, it, it.precio</span>
+<span class="nc" id="L190">                    ) { menuViewModel.removerBebida() }</span>
+                )
+<span class="nc" id="L192">            }</span>
+<span class="nc" id="L193">        }</span>
+    }
+
+    // Abre el selector de hora de retiro.
+    fun mostrarTimePicker() {
+
+<span class="nc bnc" id="L199" title="All 2 branches missed.">        if (bloqueado) return</span>
+
+<span class="nc bnc" id="L201" title="All 2 branches missed.">        val horaActual = horaRetiro.substringBefore(&quot;:&quot;)</span>
+<span class="nc" id="L202">            .toIntOrNull() ?: 12</span>
+
+<span class="nc bnc" id="L204" title="All 2 branches missed.">        val minutoActual = horaRetiro.substringAfter(&quot;:&quot;)</span>
+<span class="nc" id="L205">            .toIntOrNull() ?: 0</span>
+
+<span class="nc" id="L207">        TimePickerDialog(</span>
+<span class="nc" id="L208">            context,</span>
+            { _, hora, minuto -&gt;
+
+<span class="nc" id="L211">                horaRetiro = String.format(</span>
+<span class="nc" id="L212">                    Locale.ROOT,</span>
+<span class="nc" id="L213">                    &quot;%02d:%02d&quot;,</span>
+<span class="nc" id="L214">                    hora,</span>
+<span class="nc" id="L215">                    minuto</span>
+                )
+
+<span class="nc" id="L218">                carritoViewModel.limpiarError()</span>
+<span class="nc" id="L219">            },</span>
+<span class="nc" id="L220">            horaActual,</span>
+<span class="nc" id="L221">            minutoActual,</span>
+<span class="nc" id="L222">            true</span>
+<span class="nc" id="L223">        ).show()</span>
+<span class="nc" id="L224">    }</span>
+
+<span class="nc" id="L226">    Scaffold(</span>
+<span class="nc" id="L227">        containerColor = DarkBackground,</span>
+<span class="nc" id="L228">        topBar = {</span>
+<span class="nc" id="L229">            TopAppBar(</span>
+<span class="nc" id="L230">                title = {</span>
+<span class="nc" id="L231">                    Text(</span>
+<span class="nc" id="L232">                        text = &quot;Resumen del Pedido&quot;,</span>
+<span class="nc" id="L233">                        color = YellowLogo,</span>
+<span class="nc" id="L234">                        fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L235">                        fontSize = 20.sp</span>
+                    )
+<span class="nc" id="L237">                },</span>
+<span class="nc" id="L238">                navigationIcon = {</span>
+<span class="nc" id="L239">                    IconButton(</span>
+<span class="nc" id="L240">                        onClick = onVolverClick,</span>
+<span class="nc bnc" id="L241" title="All 2 branches missed.">                        enabled = !bloqueado</span>
+<span class="nc" id="L242">                    ) {</span>
+<span class="nc" id="L243">                        Icon(</span>
+<span class="nc" id="L244">                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,</span>
+<span class="nc" id="L245">                            contentDescription = &quot;Volver&quot;,</span>
+<span class="nc" id="L246">                            tint = YellowLogo</span>
+                        )
+<span class="nc" id="L248">                    }</span>
+<span class="nc" id="L249">                },</span>
+<span class="nc" id="L250">                colors = TopAppBarDefaults.topAppBarColors(</span>
+<span class="nc" id="L251">                    containerColor = DarkSurface</span>
+                )
+            )
+<span class="nc" id="L254">        }</span>
+<span class="nc" id="L255">    ) { innerPadding -&gt;</span>
+
+<span class="nc" id="L257">        Column(</span>
+<span class="nc" id="L258">            modifier = Modifier</span>
+<span class="nc" id="L259">                .padding(innerPadding)</span>
+<span class="nc" id="L260">                .fillMaxSize()</span>
+<span class="nc" id="L261">                .padding(16.dp),</span>
+<span class="nc" id="L262">            verticalArrangement = Arrangement.spacedBy(14.dp)</span>
+        ) {
+
+            // SECCIÓN 1: DETALLE DE PRODUCTOS
+<span class="nc" id="L266">            Card(</span>
+<span class="nc" id="L267">                modifier = Modifier</span>
+<span class="nc" id="L268">                    .weight(1f)</span>
+<span class="nc" id="L269">                    .fillMaxWidth(),</span>
+<span class="nc" id="L270">                colors = CardDefaults.cardColors(</span>
+<span class="nc" id="L271">                    containerColor = DarkSurface</span>
+                ),
+<span class="nc" id="L273">                shape = RoundedCornerShape(16.dp)</span>
+<span class="nc" id="L274">            ) {</span>
+<span class="nc" id="L275">                Column(</span>
+<span class="nc" id="L276">                    modifier = Modifier</span>
+<span class="nc" id="L277">                        .fillMaxSize()</span>
+<span class="nc" id="L278">                        .padding(16.dp)</span>
+                ) {
+
+<span class="nc" id="L281">                    Text(</span>
+<span class="nc" id="L282">                        text = &quot;Detalle de Productos&quot;,</span>
+<span class="nc" id="L283">                        color = TextWhite,</span>
+<span class="nc" id="L284">                        fontSize = 18.sp,</span>
+<span class="nc" id="L285">                        fontWeight = FontWeight.Bold</span>
+                    )
+
+<span class="nc" id="L288">                    Spacer(modifier = Modifier.height(12.dp))</span>
+
+<span class="nc bnc" id="L290" title="All 2 branches missed.">                    if (listaPedido.isEmpty()) {</span>
+
+<span class="nc" id="L292">                        Box(</span>
+<span class="nc" id="L293">                            modifier = Modifier</span>
+<span class="nc" id="L294">                                .weight(1f)</span>
+<span class="nc" id="L295">                                .fillMaxWidth(),</span>
+<span class="nc" id="L296">                            contentAlignment = Alignment.Center</span>
+                        ) {
+<span class="nc" id="L298">                            Text(</span>
+<span class="nc" id="L299">                                text = &quot;No has seleccionado ningún plato aún.&quot;,</span>
+<span class="nc" id="L300">                                color = TextMuted,</span>
+<span class="nc" id="L301">                                fontSize = 14.sp</span>
+                            )
+<span class="nc" id="L303">                        }</span>
+
+<span class="nc" id="L305">                    } else {</span>
+
+<span class="nc" id="L307">                        LazyColumn(</span>
+<span class="nc" id="L308">                            modifier = Modifier</span>
+<span class="nc" id="L309">                                .weight(1f)</span>
+<span class="nc" id="L310">                                .fillMaxWidth(),</span>
+                            verticalArrangement =
+<span class="nc" id="L312">                                Arrangement.spacedBy(10.dp)</span>
+<span class="nc" id="L313">                        ) {</span>
+<span class="nc" id="L314">                            items(</span>
+<span class="nc" id="L315">                                items = listaPedido,</span>
+<span class="nc" id="L316">                                key = { it.idSlot }</span>
+                            ) { item -&gt;
+
+<span class="nc" id="L319">                                Row(</span>
+<span class="nc" id="L320">                                    modifier = Modifier.fillMaxWidth(),</span>
+                                    horizontalArrangement =
+<span class="nc" id="L322">                                        Arrangement.SpaceBetween,</span>
+                                    verticalAlignment =
+<span class="nc" id="L324">                                        Alignment.CenterVertically</span>
+                                ) {
+<span class="nc" id="L326">                                    Column(</span>
+<span class="nc" id="L327">                                        modifier = Modifier.weight(1f)</span>
+                                    ) {
+<span class="nc" id="L329">                                        Text(</span>
+<span class="nc" id="L330">                                            text = item.plato.nombre,</span>
+<span class="nc" id="L331">                                            color = TextWhite,</span>
+<span class="nc" id="L332">                                            fontSize = 15.sp,</span>
+<span class="nc" id="L333">                                            fontWeight = FontWeight.Bold</span>
+                                        )
+
+<span class="nc" id="L336">                                        Text(</span>
+                                            text = if (
+<span class="nc" id="L338">                                                item.idSlot == &quot;ensalada&quot; &amp;&amp;</span>
+<span class="nc" id="L339">                                                estadoMenu.porcionDobleEnsalada</span>
+                                            ) {
+<span class="nc" id="L341">                                                &quot;ENSALADA - 2 porciones&quot;</span>
+                                            } else {
+<span class="nc" id="L343">                                                item.plato.categoria</span>
+                                            },
+<span class="nc" id="L345">                                            color = YellowLogo,</span>
+<span class="nc" id="L346">                                            fontSize = 11.sp,</span>
+<span class="nc" id="L347">                                            fontWeight = FontWeight.Medium</span>
+                                        )
+<span class="nc" id="L349">                                    }</span>
+
+<span class="nc" id="L351">                                    Text(</span>
+<span class="nc" id="L352">                                        text = &quot;$${item.precioCalculado}&quot;,</span>
+<span class="nc" id="L353">                                        color = YellowLogo,</span>
+<span class="nc" id="L354">                                        fontSize = 15.sp,</span>
+<span class="nc" id="L355">                                        fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L356">                                        modifier = Modifier.padding(</span>
+<span class="nc" id="L357">                                            horizontal = 8.dp</span>
+                                        )
+                                    )
+
+                                    // Elimina un producto del carrito.
+<span class="nc" id="L362">                                    Box(</span>
+<span class="nc" id="L363">                                        modifier = Modifier</span>
+<span class="nc" id="L364">                                            .size(34.dp)</span>
+<span class="nc" id="L365">                                            .clip(CircleShape)</span>
+<span class="nc" id="L366">                                            .background(</span>
+<span class="nc" id="L367">                                                ErrorRed.copy(alpha = 0.2f)</span>
+                                            )
+<span class="nc" id="L369">                                            .clickable(enabled = !bloqueado) {</span>
+<span class="nc" id="L370">                                                item.onEliminar()</span>
+<span class="nc" id="L371">                                                carritoViewModel.limpiarError()</span>
+<span class="nc" id="L372">                                            },</span>
+<span class="nc" id="L373">                                        contentAlignment = Alignment.Center</span>
+                                    ) {
+<span class="nc" id="L375">                                        Icon(</span>
+<span class="nc" id="L376">                                            imageVector = Icons.Default.Delete,</span>
+<span class="nc" id="L377">                                            contentDescription = &quot;Eliminar plato&quot;,</span>
+<span class="nc" id="L378">                                            tint = ErrorRed,</span>
+<span class="nc" id="L379">                                            modifier = Modifier.size(18.dp)</span>
+                                        )
+<span class="nc" id="L381">                                    }</span>
+<span class="nc" id="L382">                                }</span>
+
+<span class="nc" id="L384">                                HorizontalDivider(</span>
+<span class="nc" id="L385">                                    modifier = Modifier.padding(top = 10.dp),</span>
+<span class="nc" id="L386">                                    color = TextMuted.copy(alpha = 0.2f)</span>
+                                )
+<span class="nc" id="L388">                            }</span>
+<span class="nc" id="L389">                        }</span>
+                    }
+
+<span class="nc" id="L392">                    Spacer(modifier = Modifier.height(10.dp))</span>
+
+                    // TOTAL DEL PEDIDO
+<span class="nc" id="L395">                    Row(</span>
+<span class="nc" id="L396">                        modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L397">                        horizontalArrangement = Arrangement.SpaceBetween,</span>
+<span class="nc" id="L398">                        verticalAlignment = Alignment.CenterVertically</span>
+                    ) {
+<span class="nc" id="L400">                        Text(</span>
+<span class="nc" id="L401">                            text = &quot;Total a Pagar:&quot;,</span>
+<span class="nc" id="L402">                            color = TextWhite,</span>
+<span class="nc" id="L403">                            fontSize = 16.sp,</span>
+<span class="nc" id="L404">                            fontWeight = FontWeight.Bold</span>
+                        )
+
+<span class="nc" id="L407">                        Text(</span>
+<span class="nc" id="L408">                            text = &quot;$${estadoMenu.precioTotal}&quot;,</span>
+<span class="nc" id="L409">                            color = YellowLogo,</span>
+<span class="nc" id="L410">                            fontSize = 20.sp,</span>
+<span class="nc" id="L411">                            fontWeight = FontWeight.ExtraBold</span>
+                        )
+<span class="nc" id="L413">                    }</span>
+<span class="nc" id="L414">                }</span>
+<span class="nc" id="L415">            }</span>
+
+            // SECCIÓN 2: DATOS DEL CLIENTE Y RETIRO
+<span class="nc" id="L418">            Card(</span>
+<span class="nc" id="L419">                modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L420">                colors = CardDefaults.cardColors(</span>
+<span class="nc" id="L421">                    containerColor = DarkSurface</span>
+                ),
+<span class="nc" id="L423">                shape = RoundedCornerShape(16.dp)</span>
+<span class="nc" id="L424">            ) {</span>
+<span class="nc" id="L425">                Column(</span>
+<span class="nc" id="L426">                    modifier = Modifier.padding(16.dp),</span>
+<span class="nc" id="L427">                    verticalArrangement = Arrangement.spacedBy(10.dp)</span>
+                ) {
+
+<span class="nc" id="L430">                    Text(</span>
+<span class="nc" id="L431">                        text = &quot;Datos para el Retiro en Local&quot;,</span>
+<span class="nc" id="L432">                        color = TextWhite,</span>
+<span class="nc" id="L433">                        fontSize = 16.sp,</span>
+<span class="nc" id="L434">                        fontWeight = FontWeight.Bold</span>
+                    )
+
+<span class="nc" id="L437">                    CampoContacto(</span>
+<span class="nc bnc" id="L438" title="All 4 branches missed.">                        valor = cliente?.nombre.orEmpty(),</span>
+<span class="nc" id="L439">                        etiqueta = &quot;Nombre de quien retira&quot;,</span>
+<span class="nc" id="L440">                        icono = Icons.Default.Person</span>
+                    )
+
+<span class="nc" id="L443">                    CampoContacto(</span>
+<span class="nc bnc" id="L444" title="All 4 branches missed.">                        valor = cliente?.telefono.orEmpty(),</span>
+<span class="nc" id="L445">                        etiqueta = &quot;Teléfono de contacto&quot;,</span>
+<span class="nc" id="L446">                        icono = Icons.Default.Phone</span>
+                    )
+
+                    // Fecha correspondiente al menú seleccionado.
+<span class="nc" id="L450">                    Text(</span>
+                        text = &quot;Fecha de retiro: ${
+<span class="nc bnc" id="L452" title="All 4 branches missed.">                            menuPublicado?.fechaMenu ?: &quot;No disponible&quot;</span>
+                        }&quot;,
+<span class="nc" id="L454">                        color = TextMuted,</span>
+<span class="nc" id="L455">                        fontSize = 13.sp</span>
+                    )
+
+                    // SELECTOR DE HORA
+<span class="nc" id="L459">                    Box(modifier = Modifier.fillMaxWidth()) {</span>
+
+<span class="nc" id="L461">                        OutlinedTextField(</span>
+<span class="nc bnc" id="L462" title="All 2 branches missed.">                            value = if (horaRetiro.isBlank()) {</span>
+<span class="nc" id="L463">                                &quot;&quot;</span>
+                            } else {
+<span class="nc" id="L465">                                &quot;$horaRetiro hrs&quot;</span>
+                            },
+<span class="nc" id="L467">                            onValueChange = {},</span>
+<span class="nc" id="L468">                            readOnly = true,</span>
+<span class="nc" id="L469">                            label = {</span>
+<span class="nc" id="L470">                                Text(</span>
+<span class="nc" id="L471">                                    &quot;Hora de retiro (09:00 - 15:00)&quot;,</span>
+<span class="nc" id="L472">                                    color = TextMuted</span>
+                                )
+<span class="nc" id="L474">                            },</span>
+<span class="nc" id="L475">                            placeholder = {</span>
+<span class="nc" id="L476">                                Text(</span>
+<span class="nc" id="L477">                                    &quot;Selecciona la hora&quot;,</span>
+<span class="nc" id="L478">                                    color = TextMuted</span>
+                                )
+<span class="nc" id="L480">                            },</span>
+<span class="nc" id="L481">                            leadingIcon = {</span>
+<span class="nc" id="L482">                                Icon(</span>
+<span class="nc" id="L483">                                    imageVector = Icons.Default.AccessTime,</span>
+<span class="nc" id="L484">                                    contentDescription = null,</span>
+<span class="nc" id="L485">                                    tint = YellowLogo,</span>
+<span class="nc" id="L486">                                    modifier = Modifier.size(18.dp)</span>
+                                )
+<span class="nc" id="L488">                            },</span>
+<span class="nc" id="L489">                            singleLine = true,</span>
+<span class="nc" id="L490">                            shape = RoundedCornerShape(12.dp),</span>
+<span class="nc" id="L491">                            textStyle = TextStyle(</span>
+<span class="nc" id="L492">                                color = TextWhite,</span>
+<span class="nc" id="L493">                                fontSize = 14.sp</span>
+                            ),
+<span class="nc" id="L495">                            modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L496">                            colors = OutlinedTextFieldDefaults.colors(</span>
+<span class="nc" id="L497">                                focusedBorderColor = YellowLogo,</span>
+                                unfocusedBorderColor =
+<span class="nc" id="L499">                                    TextMuted.copy(alpha = 0.3f),</span>
+                                focusedContainerColor =
+<span class="nc" id="L501">                                    DarkBackground.copy(alpha = 0.6f),</span>
+                                unfocusedContainerColor =
+<span class="nc" id="L503">                                    DarkBackground.copy(alpha = 0.6f)</span>
+                            )
+                        )
+
+<span class="nc" id="L507">                        Box(</span>
+<span class="nc" id="L508">                            modifier = Modifier</span>
+<span class="nc" id="L509">                                .matchParentSize()</span>
+<span class="nc bnc" id="L510" title="All 2 branches missed.">                                .clickable(enabled = !bloqueado) {</span>
+<span class="nc" id="L511">                                    mostrarTimePicker()</span>
+<span class="nc" id="L512">                                }</span>
+                        )
+<span class="nc" id="L514">                    }</span>
+
+                    // ERRORES DE VALIDACIÓN Y DEL SERVIDOR
+<span class="nc bnc" id="L517" title="All 2 branches missed.">                    error?.let { mensaje -&gt;</span>
+<span class="nc" id="L518">                        Text(</span>
+<span class="nc" id="L519">                            text = mensaje,</span>
+<span class="nc" id="L520">                            color = ErrorRed,</span>
+<span class="nc" id="L521">                            fontSize = 12.sp,</span>
+<span class="nc" id="L522">                            fontWeight = FontWeight.SemiBold</span>
+                        )
+<span class="nc" id="L524">                    }</span>
+<span class="nc" id="L525">                }</span>
+<span class="nc" id="L526">            }</span>
+
+            // BOTÓN PARA REGISTRAR EL PEDIDO
+<span class="nc" id="L529">            Button(</span>
+<span class="nc" id="L530">                onClick = {</span>
+
+<span class="nc" id="L532">                    carritoViewModel.confirmarPedido(</span>
+<span class="nc" id="L533">                        cliente = cliente,</span>
+<span class="nc" id="L534">                        menu = menuPublicado,</span>
+<span class="nc" id="L535">                        estadoMenu = estadoMenu,</span>
+<span class="nc" id="L536">                        platos = menuViewModel.obtenerPlatosSeleccionados(),</span>
+<span class="nc" id="L537">                        horaRetiro = horaRetiro</span>
+                    )
+<span class="nc" id="L539">                },</span>
+<span class="nc bnc" id="L540" title="All 2 branches missed.">                enabled = !bloqueado &amp;&amp;</span>
+<span class="nc bnc" id="L541" title="All 4 branches missed.">                        listaPedido.isNotEmpty() &amp;&amp;</span>
+<span class="nc bnc" id="L542" title="All 2 branches missed.">                        cliente != null &amp;&amp;</span>
+<span class="nc bnc" id="L543" title="All 2 branches missed.">                        menuPublicado != null,</span>
+<span class="nc" id="L544">                modifier = Modifier</span>
+<span class="nc" id="L545">                    .fillMaxWidth()</span>
+<span class="nc" id="L546">                    .height(50.dp),</span>
+<span class="nc" id="L547">                shape = RoundedCornerShape(14.dp),</span>
+<span class="nc" id="L548">                colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L549">                    containerColor = YellowLogo,</span>
+<span class="nc" id="L550">                    contentColor = DarkBackground</span>
+                )
+<span class="nc" id="L552">            ) {</span>
+<span class="nc bnc" id="L553" title="All 2 branches missed.">                if (cargando) {</span>
+
+<span class="nc" id="L555">                    CircularProgressIndicator(</span>
+<span class="nc" id="L556">                        modifier = Modifier.size(20.dp),</span>
+<span class="nc" id="L557">                        color = YellowLogo,</span>
+<span class="nc" id="L558">                        strokeWidth = 2.dp</span>
+                    )
+
+<span class="nc" id="L561">                    Spacer(modifier = Modifier.width(10.dp))</span>
+
+<span class="nc" id="L563">                    Text(</span>
+<span class="nc" id="L564">                        text = &quot;Confirmando pedido...&quot;,</span>
+<span class="nc" id="L565">                        fontWeight = FontWeight.Bold</span>
+                    )
+
+<span class="nc" id="L568">                } else {</span>
+
+<span class="nc" id="L570">                    Text(</span>
+<span class="nc" id="L571">                        text = &quot;Confirmar Pedido&quot;,</span>
+<span class="nc" id="L572">                        fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L573">                        fontSize = 16.sp</span>
+                    )
+                }
+<span class="nc" id="L576">            }</span>
+<span class="nc" id="L577">        }</span>
+<span class="nc" id="L578">    }</span>
+
+    // DIÁLOGO DE ÉXITO CON LOS DATOS REALES DEL PEDIDO
+<span class="nc bnc" id="L581" title="All 2 branches missed.">    pedidoConfirmado?.let { pedido -&gt;</span>
+
+<span class="nc" id="L583">        AlertDialog(</span>
+<span class="nc" id="L584">            onDismissRequest = {},</span>
+<span class="nc" id="L585">            containerColor = DarkSurface,</span>
+<span class="nc" id="L586">            title = {</span>
+<span class="nc" id="L587">                Text(</span>
+<span class="nc" id="L588">                    text = &quot;¡Pedido Confirmado!&quot;,</span>
+<span class="nc" id="L589">                    color = YellowLogo,</span>
+<span class="nc" id="L590">                    fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L591">                    fontSize = 18.sp</span>
+                )
+<span class="nc" id="L593">            },</span>
+<span class="nc" id="L594">            text = {</span>
+<span class="nc" id="L595">                Column(</span>
+<span class="nc" id="L596">                    verticalArrangement = Arrangement.spacedBy(8.dp)</span>
+                ) {
+<span class="nc" id="L598">                    Text(</span>
+<span class="nc" id="L599">                        text = &quot;Tu pedido fue registrado correctamente.&quot;,</span>
+<span class="nc" id="L600">                        color = TextWhite,</span>
+<span class="nc" id="L601">                        fontSize = 14.sp</span>
+                    )
+
+<span class="nc" id="L604">                    Text(</span>
+<span class="nc" id="L605">                        text = &quot;Número de pedido: #${pedido.id}&quot;,</span>
+<span class="nc" id="L606">                        color = YellowLogo,</span>
+<span class="nc" id="L607">                        fontWeight = FontWeight.Bold</span>
+                    )
+
+<span class="nc" id="L610">                    Text(</span>
+<span class="nc" id="L611">                        text = &quot;Fecha: ${pedido.fechaMenu}&quot;,</span>
+<span class="nc" id="L612">                        color = TextWhite</span>
+                    )
+
+<span class="nc" id="L615">                    Text(</span>
+<span class="nc" id="L616">                        text = &quot;Hora de retiro: ${pedido.horaRetiro.take(5)}&quot;,</span>
+<span class="nc" id="L617">                        color = TextWhite</span>
+                    )
+
+<span class="nc" id="L620">                    Text(</span>
+<span class="nc" id="L621">                        text = &quot;Total: $${pedido.precioTotal}&quot;,</span>
+<span class="nc" id="L622">                        color = TextWhite,</span>
+<span class="nc" id="L623">                        fontWeight = FontWeight.Bold</span>
+                    )
+
+<span class="nc" id="L626">                    Text(</span>
+<span class="nc" id="L627">                        text = &quot;Gracias por comprar en La Casa de JoJo.&quot;,</span>
+<span class="nc" id="L628">                        color = TextMuted</span>
+                    )
+<span class="nc" id="L630">                }</span>
+<span class="nc" id="L631">            },</span>
+<span class="nc" id="L632">            confirmButton = {</span>
+<span class="nc" id="L633">                Button(</span>
+<span class="nc" id="L634">                    onClick = {</span>
+
+<span class="nc" id="L636">                        menuViewModel.vaciarCarrito()</span>
+<span class="nc" id="L637">                        carritoViewModel.limpiarConfirmacion()</span>
+
+<span class="nc" id="L639">                        horaRetiro = &quot;&quot;</span>
+
+<span class="nc" id="L641">                        onVolverClick()</span>
+<span class="nc" id="L642">                    },</span>
+<span class="nc" id="L643">                    colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L644">                        containerColor = YellowLogo,</span>
+<span class="nc" id="L645">                        contentColor = DarkBackground</span>
+                    )
+<span class="nc" id="L647">                ) {</span>
+<span class="nc" id="L648">                    Text(</span>
+<span class="nc" id="L649">                        text = &quot;Aceptar&quot;,</span>
+<span class="nc" id="L650">                        fontWeight = FontWeight.Bold</span>
+                    )
+<span class="nc" id="L652">                }</span>
+<span class="nc" id="L653">            }</span>
+        )
+<span class="nc" id="L655">    }</span>
+<span class="nc" id="L656">}</span>
+
+// Campo reutilizable para mostrar los datos del cliente.
+@Composable
+private fun CampoContacto(
+    valor: String,
+    etiqueta: String,
+    icono: ImageVector
+<span class="nc" id="L664">) {</span>
+<span class="nc" id="L665">    OutlinedTextField(</span>
+<span class="nc" id="L666">        value = valor,</span>
+<span class="nc" id="L667">        onValueChange = {},</span>
+<span class="nc" id="L668">        readOnly = true,</span>
+<span class="nc" id="L669">        label = {</span>
+<span class="nc" id="L670">            Text(etiqueta, color = TextMuted)</span>
+<span class="nc" id="L671">        },</span>
+<span class="nc" id="L672">        leadingIcon = {</span>
+<span class="nc" id="L673">            Icon(</span>
+<span class="nc" id="L674">                imageVector = icono,</span>
+<span class="nc" id="L675">                contentDescription = null,</span>
+<span class="nc" id="L676">                tint = YellowLogo,</span>
+<span class="nc" id="L677">                modifier = Modifier.size(18.dp)</span>
+            )
+<span class="nc" id="L679">        },</span>
+<span class="nc" id="L680">        singleLine = true,</span>
+<span class="nc" id="L681">        shape = RoundedCornerShape(12.dp),</span>
+<span class="nc" id="L682">        textStyle = TextStyle(</span>
+<span class="nc" id="L683">            color = TextWhite,</span>
+<span class="nc" id="L684">            fontSize = 14.sp</span>
+        ),
+<span class="nc" id="L686">        modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L687">        colors = OutlinedTextFieldDefaults.colors(</span>
+<span class="nc" id="L688">            focusedBorderColor = YellowLogo,</span>
+<span class="nc" id="L689">            unfocusedBorderColor = TextMuted.copy(alpha = 0.3f),</span>
+            focusedContainerColor =
+<span class="nc" id="L691">                DarkBackground.copy(alpha = 0.6f),</span>
+            unfocusedContainerColor =
+<span class="nc" id="L693">                DarkBackground.copy(alpha = 0.6f)</span>
+        )
+    )
+<span class="nc" id="L696">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

@@ -15,9 +15,11 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 
-class AdminViewModel : ViewModel() {
+class AdminViewModel(
+    private val repository: MenuRepository = MenuRepository.instancia
+) : ViewModel() {
 
-    val listaPlatos = MenuRepository.platos
+    val listaPlatos = repository.platos
 
     private val _cargando = MutableStateFlow(false)
     val cargando = _cargando.asStateFlow()
@@ -57,8 +59,11 @@ class AdminViewModel : ViewModel() {
 
     // Carga el catálogo y la jornada seleccionada.
     fun cargarPlatos() {
+
         ejecutarOperacion {
-            MenuRepository.cargarPlatos()
+
+            repository.cargarPlatos()
+
             consultarJornada()
         }
     }
@@ -71,6 +76,7 @@ class AdminViewModel : ViewModel() {
         _fechaSeleccionada.value = fecha
 
         ejecutarOperacion {
+
             consultarJornada()
         }
     }
@@ -82,13 +88,16 @@ class AdminViewModel : ViewModel() {
         _menuActual.value = null
         _detalles.value = emptyList()
 
-        val menu = MenuRepository.buscarMenuPorFecha(
+        val menu = repository.buscarMenuPorFecha(
             _fechaSeleccionada.value.toString()
         )
 
         val detallesMenu = if (menu != null) {
-            MenuRepository.listarDetallesMenu(menu.idMenu)
+
+            repository.listarDetallesMenu(menu.idMenu)
+
         } else {
+
             emptyList()
         }
 
@@ -125,7 +134,9 @@ class AdminViewModel : ViewModel() {
             "Plato registrado correctamente",
             onExito
         ) {
-            MenuRepository.agregarPlato(plato)
+
+            repository.agregarPlato(plato)
+
             consultarJornada()
         }
     }
@@ -149,7 +160,9 @@ class AdminViewModel : ViewModel() {
             "Plato actualizado correctamente",
             onExito
         ) {
-            MenuRepository.editarPlato(plato)
+
+            repository.editarPlato(plato)
+
             consultarJornada()
         }
     }
@@ -157,7 +170,9 @@ class AdminViewModel : ViewModel() {
     fun eliminarPlato(idPlato: Int) {
 
         ejecutarOperacion("Plato desactivado correctamente") {
-            MenuRepository.eliminarPlato(idPlato)
+
+            repository.eliminarPlato(idPlato)
+
             consultarJornada()
         }
     }
@@ -165,7 +180,9 @@ class AdminViewModel : ViewModel() {
     fun toggleDisponibilidad(idPlato: Int) {
 
         ejecutarOperacion("Disponibilidad actualizada") {
-            MenuRepository.toggleDisponibilidad(idPlato)
+
+            repository.toggleDisponibilidad(idPlato)
+
             consultarJornada()
         }
     }
@@ -216,7 +233,7 @@ class AdminViewModel : ViewModel() {
 
         ejecutarOperacion("Menú creado en estado borrador") {
 
-            MenuRepository.crearMenu(
+            repository.crearMenu(
                 _fechaSeleccionada.value.toString()
             )
 
@@ -234,17 +251,23 @@ class AdminViewModel : ViewModel() {
         val menu = _menuActual.value ?: return
 
         if (menu.estado != "BORRADOR") {
+
             _error.value = "El menú debe estar en borrador"
+
             return
         }
 
         if (!plato.disponible || precio < 0) {
+
             _error.value = "El plato o su precio no son válidos"
+
             return
         }
 
         if (_detalles.value.any { it.idPlato == plato.id }) {
+
             _error.value = "El plato ya pertenece al menú"
+
             return
         }
 
@@ -253,7 +276,7 @@ class AdminViewModel : ViewModel() {
             onExito
         ) {
 
-            MenuRepository.agregarDetalleMenu(
+            repository.agregarDetalleMenu(
                 menu.idMenu,
                 plato.id,
                 precio
@@ -273,7 +296,9 @@ class AdminViewModel : ViewModel() {
         if (_menuActual.value?.estado != "BORRADOR") return
 
         if (precio < 0) {
+
             _error.value = "Ingresa un precio válido"
+
             return
         }
 
@@ -282,7 +307,7 @@ class AdminViewModel : ViewModel() {
             onExito
         ) {
 
-            MenuRepository.editarDetalleMenu(
+            repository.editarDetalleMenu(
                 detalle,
                 precio
             )
@@ -298,7 +323,7 @@ class AdminViewModel : ViewModel() {
 
         ejecutarOperacion("Plato retirado del menú") {
 
-            MenuRepository.eliminarDetalleMenu(idMenuDetalle)
+            repository.eliminarDetalleMenu(idMenuDetalle)
 
             consultarJornada()
         }
@@ -315,7 +340,7 @@ class AdminViewModel : ViewModel() {
 
         ejecutarOperacion("Disponibilidad del menú actualizada") {
 
-            MenuRepository.cambiarDisponibilidadDetalle(
+            repository.cambiarDisponibilidadDetalle(
                 detalle.idMenuDetalle,
                 !detalle.disponible
             )
@@ -340,13 +365,15 @@ class AdminViewModel : ViewModel() {
         }
 
         if (!hayPlatosDisponibles) {
+
             _error.value = "Agrega al menos un plato disponible"
+
             return
         }
 
         ejecutarOperacion("Menú publicado correctamente") {
 
-            MenuRepository.publicarMenu(menu.idMenu)
+            repository.publicarMenu(menu.idMenu)
 
             consultarJornada()
         }
@@ -361,7 +388,7 @@ class AdminViewModel : ViewModel() {
 
         ejecutarOperacion("Menú cerrado correctamente") {
 
-            MenuRepository.cerrarMenu(menu.idMenu)
+            repository.cerrarMenu(menu.idMenu)
 
             consultarJornada()
         }
@@ -372,6 +399,7 @@ class AdminViewModel : ViewModel() {
     // ==================================================
 
     fun limpiarError() {
+
         _error.value = null
     }
 

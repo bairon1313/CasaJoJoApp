@@ -15,7 +15,9 @@ import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import java.io.IOException
 
-class ClienteViewModel : ViewModel() {
+class ClienteViewModel(
+    private val repository: ClienteRepository = ClienteRepository()
+) : ViewModel() {
 
     private val _estado = MutableStateFlow(ClienteUiState())
     val estado: StateFlow<ClienteUiState> = _estado.asStateFlow()
@@ -132,6 +134,7 @@ class ClienteViewModel : ViewModel() {
     fun ingresarCliente(
         onExito: (ClienteResponseDto) -> Unit
     ) {
+
         if (_cargando.value) return
         if (!validarFormulario()) return
 
@@ -142,9 +145,10 @@ class ClienteViewModel : ViewModel() {
         _clienteIdentificado.value = null
 
         viewModelScope.launch {
+
             try {
 
-                val cliente = ClienteRepository.ingresarCliente(
+                val cliente = repository.ingresarCliente(
                     nombre = actual.nombre.trim(),
                     telefono = "+569${actual.telefono}"
                 )
@@ -154,8 +158,11 @@ class ClienteViewModel : ViewModel() {
                 onExito(cliente)
 
             } catch (e: CancellationException) {
+
                 throw e
+
             } catch (e: HttpException) {
+
                 _error.value = when (e.code()) {
                     400 -> "Datos inválidos o cliente inactivo"
                     404 -> "Cliente no encontrado"
@@ -163,11 +170,17 @@ class ClienteViewModel : ViewModel() {
                     503 -> "Servicio temporalmente no disponible"
                     else -> "Error del servidor: ${e.code()}"
                 }
+
             } catch (e: IOException) {
+
                 _error.value = "No se pudo conectar con el servidor"
+
             } catch (e: Exception) {
+
                 _error.value = e.message ?: "Error inesperado"
+
             } finally {
+
                 _cargando.value = false
             }
         }

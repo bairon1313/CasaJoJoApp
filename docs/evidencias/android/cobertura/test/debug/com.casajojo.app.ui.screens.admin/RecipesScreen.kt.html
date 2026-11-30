@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RecipesScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.ui.screens.admin</a> &gt; <span class="el_source">RecipesScreen.kt</span></div><h1>RecipesScreen.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.ui.screens.admin
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.casajojo.app.data.remote.dto.RecipeDto
+import com.casajojo.app.ui.theme.DarkBackground
+import com.casajojo.app.ui.theme.DarkSurface
+import com.casajojo.app.ui.theme.ErrorRed
+import com.casajojo.app.ui.theme.TextMuted
+import com.casajojo.app.ui.theme.TextWhite
+import com.casajojo.app.ui.theme.YellowLogo
+import com.casajojo.app.viewmodel.RecipeViewModel
+
+<span class="nc bnc" id="L59" title="All 2 branches missed.">@OptIn(ExperimentalMaterial3Api::class)</span>
+@Composable
+fun RecipesScreen(
+    onVolverClick: () -&gt; Unit,
+<span class="nc" id="L63">    recipeViewModel: RecipeViewModel = viewModel()</span>
+<span class="nc bnc" id="L64" title="All 6 branches missed.">) {</span>
+
+<span class="nc" id="L66">    val recetas by recipeViewModel.recetas.collectAsState()</span>
+<span class="nc" id="L67">    val cargando by recipeViewModel.cargando.collectAsState()</span>
+<span class="nc" id="L68">    val error by recipeViewModel.error.collectAsState()</span>
+
+<span class="nc" id="L70">    Scaffold(</span>
+<span class="nc" id="L71">        containerColor = DarkBackground,</span>
+<span class="nc" id="L72">        topBar = {</span>
+<span class="nc" id="L73">            TopAppBar(</span>
+<span class="nc" id="L74">                title = {</span>
+<span class="nc" id="L75">                    Text(</span>
+<span class="nc" id="L76">                        text = &quot;Inspiración de Recetas&quot;,</span>
+<span class="nc" id="L77">                        color = YellowLogo,</span>
+<span class="nc" id="L78">                        fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L79">                        fontSize = 20.sp</span>
+                    )
+<span class="nc" id="L81">                },</span>
+<span class="nc" id="L82">                navigationIcon = {</span>
+<span class="nc" id="L83">                    IconButton(onClick = onVolverClick) {</span>
+<span class="nc" id="L84">                        Icon(</span>
+<span class="nc" id="L85">                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,</span>
+<span class="nc" id="L86">                            contentDescription = &quot;Volver&quot;,</span>
+<span class="nc" id="L87">                            tint = YellowLogo</span>
+                        )
+<span class="nc" id="L89">                    }</span>
+<span class="nc" id="L90">                },</span>
+<span class="nc" id="L91">                actions = {</span>
+
+                    // Actualiza las recetas desde la API externa.
+<span class="nc" id="L94">                    IconButton(</span>
+<span class="nc" id="L95">                        onClick = {</span>
+<span class="nc" id="L96">                            recipeViewModel.cargarRecetas()</span>
+<span class="nc" id="L97">                        },</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                        enabled = !cargando</span>
+<span class="nc" id="L99">                    ) {</span>
+<span class="nc" id="L100">                        Icon(</span>
+<span class="nc" id="L101">                            imageVector = Icons.Default.Refresh,</span>
+<span class="nc" id="L102">                            contentDescription = &quot;Actualizar recetas&quot;,</span>
+<span class="nc" id="L103">                            tint = YellowLogo</span>
+                        )
+<span class="nc" id="L105">                    }</span>
+<span class="nc" id="L106">                },</span>
+<span class="nc" id="L107">                colors = TopAppBarDefaults.topAppBarColors(</span>
+<span class="nc" id="L108">                    containerColor = DarkSurface</span>
+                )
+            )
+<span class="nc" id="L111">        }</span>
+<span class="nc" id="L112">    ) { paddingValues -&gt;</span>
+
+<span class="nc" id="L114">        Column(</span>
+<span class="nc" id="L115">            modifier = Modifier</span>
+<span class="nc" id="L116">                .fillMaxSize()</span>
+<span class="nc" id="L117">                .padding(paddingValues)</span>
+<span class="nc" id="L118">                .padding(16.dp),</span>
+<span class="nc" id="L119">            verticalArrangement = Arrangement.spacedBy(14.dp)</span>
+        ) {
+
+            // Información sobre la API externa.
+<span class="nc" id="L123">            Card(</span>
+<span class="nc" id="L124">                modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L125">                colors = CardDefaults.cardColors(</span>
+<span class="nc" id="L126">                    containerColor = DarkSurface</span>
+                ),
+<span class="nc" id="L128">                shape = RoundedCornerShape(12.dp)</span>
+<span class="nc" id="L129">            ) {</span>
+
+<span class="nc" id="L131">                Column(</span>
+<span class="nc" id="L132">                    modifier = Modifier.padding(16.dp),</span>
+<span class="nc" id="L133">                    verticalArrangement = Arrangement.spacedBy(6.dp)</span>
+                ) {
+
+<span class="nc" id="L136">                    Row(</span>
+<span class="nc" id="L137">                        verticalAlignment = Alignment.CenterVertically</span>
+                    ) {
+
+<span class="nc" id="L140">                        Icon(</span>
+<span class="nc" id="L141">                            imageVector = Icons.Default.Restaurant,</span>
+<span class="nc" id="L142">                            contentDescription = null,</span>
+<span class="nc" id="L143">                            tint = YellowLogo</span>
+                        )
+
+<span class="nc" id="L146">                        Spacer(modifier = Modifier.width(8.dp))</span>
+
+<span class="nc" id="L148">                        Text(</span>
+<span class="nc" id="L149">                            text = &quot;Ideas para nuevas minutas&quot;,</span>
+<span class="nc" id="L150">                            color = YellowLogo,</span>
+<span class="nc" id="L151">                            fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L152">                            fontSize = 16.sp</span>
+                        )
+<span class="nc" id="L154">                    }</span>
+
+<span class="nc" id="L156">                    Text(</span>
+<span class="nc" id="L157">                        text = &quot;Explora recetas internacionales para inspirar los próximos menús de La Casa de JoJo.&quot;,</span>
+<span class="nc" id="L158">                        color = TextMuted,</span>
+<span class="nc" id="L159">                        fontSize = 13.sp</span>
+                    )
+
+<span class="nc" id="L162">                    HorizontalDivider(</span>
+<span class="nc" id="L163">                        color = TextMuted.copy(alpha = 0.2f)</span>
+                    )
+
+<span class="nc" id="L166">                    Text(</span>
+<span class="nc" id="L167">                        text = &quot;Fuente: DummyJSON Recipes API&quot;,</span>
+<span class="nc" id="L168">                        color = TextMuted,</span>
+<span class="nc" id="L169">                        fontSize = 11.sp</span>
+                    )
+<span class="nc" id="L171">                }</span>
+<span class="nc" id="L172">            }</span>
+
+<span class="nc" id="L174">            when {</span>
+
+                // Estado de carga.
+<span class="nc bnc" id="L177" title="All 2 branches missed.">                cargando -&gt; {</span>
+
+<span class="nc" id="L179">                    Box(</span>
+<span class="nc" id="L180">                        modifier = Modifier</span>
+<span class="nc" id="L181">                            .weight(1f)</span>
+<span class="nc" id="L182">                            .fillMaxWidth(),</span>
+<span class="nc" id="L183">                        contentAlignment = Alignment.Center</span>
+                    ) {
+
+<span class="nc" id="L186">                        Column(</span>
+<span class="nc" id="L187">                            horizontalAlignment = Alignment.CenterHorizontally,</span>
+<span class="nc" id="L188">                            verticalArrangement = Arrangement.spacedBy(12.dp)</span>
+                        ) {
+
+<span class="nc" id="L191">                            CircularProgressIndicator(</span>
+<span class="nc" id="L192">                                color = YellowLogo</span>
+                            )
+
+<span class="nc" id="L195">                            Text(</span>
+<span class="nc" id="L196">                                text = &quot;Cargando recetas...&quot;,</span>
+<span class="nc" id="L197">                                color = TextMuted</span>
+                            )
+<span class="nc" id="L199">                        }</span>
+<span class="nc" id="L200">                    }</span>
+                }
+
+                // Estado de error.
+<span class="nc bnc" id="L204" title="All 2 branches missed.">                error != null -&gt; {</span>
+
+<span class="nc" id="L206">                    Box(</span>
+<span class="nc" id="L207">                        modifier = Modifier</span>
+<span class="nc" id="L208">                            .weight(1f)</span>
+<span class="nc" id="L209">                            .fillMaxWidth(),</span>
+<span class="nc" id="L210">                        contentAlignment = Alignment.Center</span>
+                    ) {
+
+<span class="nc" id="L213">                        Column(</span>
+<span class="nc" id="L214">                            horizontalAlignment = Alignment.CenterHorizontally,</span>
+<span class="nc" id="L215">                            verticalArrangement = Arrangement.spacedBy(12.dp)</span>
+                        ) {
+
+<span class="nc" id="L218">                            Icon(</span>
+<span class="nc" id="L219">                                imageVector = Icons.Default.Warning,</span>
+<span class="nc" id="L220">                                contentDescription = null,</span>
+<span class="nc" id="L221">                                tint = ErrorRed,</span>
+<span class="nc" id="L222">                                modifier = Modifier.size(48.dp)</span>
+                            )
+
+<span class="nc" id="L225">                            Text(</span>
+<span class="nc bnc" id="L226" title="All 2 branches missed.">                                text = error.orEmpty(),</span>
+<span class="nc" id="L227">                                color = ErrorRed,</span>
+<span class="nc" id="L228">                                textAlign = TextAlign.Center,</span>
+<span class="nc" id="L229">                                fontSize = 14.sp</span>
+                            )
+
+<span class="nc" id="L232">                            Button(</span>
+<span class="nc" id="L233">                                onClick = {</span>
+<span class="nc" id="L234">                                    recipeViewModel.cargarRecetas()</span>
+<span class="nc" id="L235">                                },</span>
+<span class="nc" id="L236">                                colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L237">                                    containerColor = YellowLogo,</span>
+<span class="nc" id="L238">                                    contentColor = DarkBackground</span>
+                                )
+<span class="nc" id="L240">                            ) {</span>
+<span class="nc" id="L241">                                Text(&quot;Reintentar&quot;)</span>
+<span class="nc" id="L242">                            }</span>
+<span class="nc" id="L243">                        }</span>
+<span class="nc" id="L244">                    }</span>
+                }
+
+                // Respuesta sin recetas.
+<span class="nc bnc" id="L248" title="All 2 branches missed.">                recetas.isEmpty() -&gt; {</span>
+
+<span class="nc" id="L250">                    Box(</span>
+<span class="nc" id="L251">                        modifier = Modifier</span>
+<span class="nc" id="L252">                            .weight(1f)</span>
+<span class="nc" id="L253">                            .fillMaxWidth(),</span>
+<span class="nc" id="L254">                        contentAlignment = Alignment.Center</span>
+                    ) {
+
+<span class="nc" id="L257">                        Text(</span>
+<span class="nc" id="L258">                            text = &quot;No hay recetas disponibles.&quot;,</span>
+<span class="nc" id="L259">                            color = TextMuted,</span>
+<span class="nc" id="L260">                            textAlign = TextAlign.Center</span>
+                        )
+<span class="nc" id="L262">                    }</span>
+                }
+
+                // Recetas recuperadas correctamente.
+<span class="nc" id="L266">                else -&gt; {</span>
+
+<span class="nc" id="L268">                    Text(</span>
+<span class="nc" id="L269">                        text = &quot;Recetas disponibles (${recetas.size})&quot;,</span>
+<span class="nc" id="L270">                        color = TextWhite,</span>
+<span class="nc" id="L271">                        fontSize = 16.sp,</span>
+<span class="nc" id="L272">                        fontWeight = FontWeight.Bold</span>
+                    )
+
+<span class="nc" id="L275">                    LazyColumn(</span>
+<span class="nc" id="L276">                        modifier = Modifier</span>
+<span class="nc" id="L277">                            .weight(1f)</span>
+<span class="nc" id="L278">                            .fillMaxWidth(),</span>
+<span class="nc" id="L279">                        verticalArrangement = Arrangement.spacedBy(12.dp),</span>
+<span class="nc" id="L280">                        contentPadding = PaddingValues(bottom = 16.dp)</span>
+<span class="nc" id="L281">                    ) {</span>
+
+<span class="nc" id="L283">                        items(</span>
+<span class="nc" id="L284">                            items = recetas,</span>
+<span class="nc" id="L285">                            key = { it.id }</span>
+                        ) { receta -&gt;
+
+<span class="nc" id="L288">                            TarjetaReceta(receta)</span>
+<span class="nc" id="L289">                        }</span>
+<span class="nc" id="L290">                    }</span>
+                }
+            }
+<span class="nc" id="L293">        }</span>
+<span class="nc" id="L294">    }</span>
+<span class="nc" id="L295">}</span>
+
+// Tarjeta reutilizable para mostrar cada receta.
+@Composable
+private fun TarjetaReceta(
+    receta: RecipeDto
+<span class="nc" id="L301">) {</span>
+
+<span class="nc bnc" id="L303" title="All 4 branches missed.">    val dificultad = when (receta.difficulty) {</span>
+<span class="nc" id="L304">        &quot;Easy&quot; -&gt; &quot;Fácil&quot;</span>
+<span class="nc" id="L305">        &quot;Medium&quot; -&gt; &quot;Intermedia&quot;</span>
+<span class="nc" id="L306">        &quot;Hard&quot; -&gt; &quot;Difícil&quot;</span>
+<span class="nc" id="L307">        else -&gt; receta.difficulty</span>
+    }
+
+<span class="nc" id="L310">    Card(</span>
+<span class="nc" id="L311">        modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L312">        colors = CardDefaults.cardColors(</span>
+<span class="nc" id="L313">            containerColor = DarkSurface</span>
+        ),
+<span class="nc" id="L315">        shape = RoundedCornerShape(12.dp),</span>
+<span class="nc" id="L316">        border = BorderStroke(</span>
+<span class="nc" id="L317">            width = 1.dp,</span>
+<span class="nc" id="L318">            color = YellowLogo.copy(alpha = 0.2f)</span>
+        )
+<span class="nc" id="L320">    ) {</span>
+
+<span class="nc" id="L322">        Column(</span>
+<span class="nc" id="L323">            modifier = Modifier.padding(14.dp),</span>
+<span class="nc" id="L324">            verticalArrangement = Arrangement.spacedBy(8.dp)</span>
+        ) {
+
+            // Nombre y valoración.
+<span class="nc" id="L328">            Row(</span>
+<span class="nc" id="L329">                modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L330">                verticalAlignment = Alignment.CenterVertically</span>
+            ) {
+
+<span class="nc" id="L333">                Text(</span>
+<span class="nc" id="L334">                    text = receta.name,</span>
+<span class="nc" id="L335">                    color = TextWhite,</span>
+<span class="nc" id="L336">                    fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L337">                    fontSize = 16.sp,</span>
+<span class="nc" id="L338">                    modifier = Modifier.weight(1f)</span>
+                )
+
+<span class="nc" id="L341">                Spacer(modifier = Modifier.width(8.dp))</span>
+
+<span class="nc" id="L343">                Icon(</span>
+<span class="nc" id="L344">                    imageVector = Icons.Default.Star,</span>
+<span class="nc" id="L345">                    contentDescription = &quot;Valoración&quot;,</span>
+<span class="nc" id="L346">                    tint = YellowLogo,</span>
+<span class="nc" id="L347">                    modifier = Modifier.size(18.dp)</span>
+                )
+
+<span class="nc" id="L350">                Spacer(modifier = Modifier.width(4.dp))</span>
+
+<span class="nc" id="L352">                Text(</span>
+<span class="nc" id="L353">                    text = receta.rating.toString(),</span>
+<span class="nc" id="L354">                    color = YellowLogo,</span>
+<span class="nc" id="L355">                    fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L356">                    fontSize = 14.sp</span>
+                )
+<span class="nc" id="L358">            }</span>
+
+            // Tipo de cocina y dificultad.
+<span class="nc" id="L361">            Row(</span>
+<span class="nc" id="L362">                horizontalArrangement = Arrangement.spacedBy(8.dp)</span>
+            ) {
+
+<span class="nc" id="L365">                EtiquetaReceta(receta.cuisine)</span>
+<span class="nc" id="L366">                EtiquetaReceta(dificultad)</span>
+<span class="nc" id="L367">            }</span>
+
+<span class="nc" id="L369">            HorizontalDivider(</span>
+<span class="nc" id="L370">                color = TextMuted.copy(alpha = 0.2f)</span>
+            )
+
+            // Tiempo de preparación.
+<span class="nc" id="L374">            Row(</span>
+<span class="nc" id="L375">                verticalAlignment = Alignment.CenterVertically</span>
+            ) {
+
+<span class="nc" id="L378">                Icon(</span>
+<span class="nc" id="L379">                    imageVector = Icons.Default.AccessTime,</span>
+<span class="nc" id="L380">                    contentDescription = null,</span>
+<span class="nc" id="L381">                    tint = YellowLogo,</span>
+<span class="nc" id="L382">                    modifier = Modifier.size(16.dp)</span>
+                )
+
+<span class="nc" id="L385">                Spacer(modifier = Modifier.width(6.dp))</span>
+
+<span class="nc" id="L387">                Text(</span>
+<span class="nc" id="L388">                    text = &quot;Preparación: ${receta.prepTimeMinutes} minutos&quot;,</span>
+<span class="nc" id="L389">                    color = TextMuted,</span>
+<span class="nc" id="L390">                    fontSize = 13.sp</span>
+                )
+<span class="nc" id="L392">            }</span>
+
+            // Información nutricional.
+<span class="nc" id="L395">            Text(</span>
+<span class="nc" id="L396">                text = &quot;Calorías por porción: ${receta.caloriesPerServing} kcal&quot;,</span>
+<span class="nc" id="L397">                color = TextMuted,</span>
+<span class="nc" id="L398">                fontSize = 13.sp</span>
+            )
+<span class="nc" id="L400">        }</span>
+<span class="nc" id="L401">    }</span>
+<span class="nc" id="L402">}</span>
+
+// Etiqueta para la categoría y dificultad.
+@Composable
+private fun EtiquetaReceta(
+    texto: String
+<span class="nc" id="L408">) {</span>
+
+<span class="nc" id="L410">    Surface(</span>
+<span class="nc" id="L411">        color = YellowLogo.copy(alpha = 0.15f),</span>
+<span class="nc" id="L412">        shape = RoundedCornerShape(6.dp)</span>
+<span class="nc" id="L413">    ) {</span>
+
+<span class="nc" id="L415">        Text(</span>
+<span class="nc" id="L416">            text = texto,</span>
+<span class="nc" id="L417">            color = YellowLogo,</span>
+<span class="nc" id="L418">            fontSize = 11.sp,</span>
+<span class="nc" id="L419">            fontWeight = FontWeight.Medium,</span>
+<span class="nc" id="L420">            modifier = Modifier.padding(</span>
+<span class="nc" id="L421">                horizontal = 8.dp,</span>
+<span class="nc" id="L422">                vertical = 4.dp</span>
+            )
+        )
+<span class="nc" id="L425">    }</span>
+<span class="nc" id="L426">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

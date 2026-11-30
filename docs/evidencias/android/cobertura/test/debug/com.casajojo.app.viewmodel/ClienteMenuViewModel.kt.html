@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClienteMenuViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.viewmodel</a> &gt; <span class="el_source">ClienteMenuViewModel.kt</span></div><h1>ClienteMenuViewModel.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.casajojo.app.data.repository.MenuRepository
+import com.casajojo.app.model.MenuUiState
+import com.casajojo.app.model.OpcionMenu
+import com.casajojo.app.model.Plato
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
+
+<span class="pc" id="L19">class ClienteMenuViewModel(</span>
+<span class="pc" id="L20">    private val repository: MenuRepository = MenuRepository.instancia</span>
+<span class="pc" id="L21">) : ViewModel() {</span>
+
+<span class="fc" id="L23">    private val _estado = MutableStateFlow(MenuUiState())</span>
+<span class="fc" id="L24">    val estado: StateFlow&lt;MenuUiState&gt; = _estado.asStateFlow()</span>
+
+<span class="pc" id="L26">    val platosDisponibles = repository.menuDelDia</span>
+<span class="fc" id="L27">    val menuPublicado = repository.menuPublicado</span>
+
+<span class="fc" id="L29">    private val _cargando = MutableStateFlow(false)</span>
+<span class="fc" id="L30">    val cargando = _cargando.asStateFlow()</span>
+
+<span class="fc" id="L32">    private val _error = MutableStateFlow&lt;String?&gt;(null)</span>
+<span class="fc" id="L33">    val error = _error.asStateFlow()</span>
+
+<span class="fc" id="L35">    private val _fechaSeleccionada = MutableStateFlow(</span>
+<span class="fc" id="L36">        LocalDate.now(ZoneId.of(&quot;America/Santiago&quot;))</span>
+    )
+
+<span class="fc" id="L39">    val fechaSeleccionada = _fechaSeleccionada.asStateFlow()</span>
+
+<span class="fc" id="L41">    init {</span>
+
+<span class="fc" id="L43">        viewModelScope.launch {</span>
+
+<span class="pc" id="L45">            repository.menuDelDia.collect { lista -&gt;</span>
+
+<span class="fc" id="L47">                _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L48">                    menuDelDia = lista</span>
+                )
+
+<span class="fc" id="L51">                recalcularTotal()</span>
+<span class="fc" id="L52">            }</span>
+        }
+
+<span class="fc" id="L55">        cargarMenu()</span>
+<span class="fc" id="L56">    }</span>
+
+    // Recupera el menú publicado de la jornada seleccionada.
+<span class="fc" id="L59">    fun cargarMenu(fecha: LocalDate = _fechaSeleccionada.value) {</span>
+
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (_cargando.value) return</span>
+
+<span class="fc" id="L63">        _fechaSeleccionada.value = fecha</span>
+<span class="fc" id="L64">        _cargando.value = true</span>
+<span class="fc" id="L65">        _error.value = null</span>
+
+<span class="fc" id="L67">        viewModelScope.launch {</span>
+
+<span class="fc" id="L69">            try {</span>
+
+<span class="fc" id="L71">                vaciarCarrito()</span>
+
+<span class="fc" id="L73">                repository.cargarMenuDelDia(fecha.toString())</span>
+
+<span class="fc bfc" id="L75" title="All 2 branches covered.">                if (menuPublicado.value == null) {</span>
+<span class="fc" id="L76">                    _error.value =</span>
+<span class="fc" id="L77">                        &quot;No hay un menú publicado para esta fecha&quot;</span>
+                }
+
+<span class="fc" id="L80">            } catch (e: CancellationException) {</span>
+
+<span class="fc" id="L82">                throw e</span>
+
+<span class="fc" id="L84">            } catch (e: HttpException) {</span>
+
+<span class="fc" id="L86">                _error.value = &quot;Error del servidor: ${e.code()}&quot;</span>
+
+<span class="fc" id="L88">            } catch (e: IOException) {</span>
+
+<span class="fc" id="L90">                _error.value = &quot;No se pudo conectar con el servidor&quot;</span>
+
+<span class="fc" id="L92">            } catch (e: Exception) {</span>
+
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                _error.value = e.message ?: &quot;Error inesperado&quot;</span>
+
+            } finally {
+
+<span class="fc" id="L98">                _cargando.value = false</span>
+            }
+<span class="fc" id="L100">        }</span>
+<span class="fc" id="L101">    }</span>
+
+    fun limpiarError() {
+<span class="fc" id="L104">        _error.value = null</span>
+<span class="fc" id="L105">    }</span>
+
+    // Selección de proteína.
+    fun onProteinaSelect(plato: Plato) {
+
+<span class="fc" id="L110">        val actual = _estado.value.proteina</span>
+
+<span class="fc" id="L112">        _estado.value = _estado.value.copy(</span>
+<span class="pc bpc" id="L113" title="1 of 6 branches missed.">            proteina = if (actual?.id == plato.id) null else plato</span>
+        )
+
+<span class="fc" id="L116">        recalcularTotal()</span>
+<span class="fc" id="L117">    }</span>
+
+    fun removerProteina() {
+
+<span class="fc" id="L121">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L122">            proteina = null</span>
+        )
+
+<span class="fc" id="L125">        recalcularTotal()</span>
+<span class="fc" id="L126">    }</span>
+
+    // Limpia las selecciones incompatibles con la combinación.
+    fun onTipoCombinacionChange(opcion: OpcionMenu) {
+
+<span class="fc" id="L131">        val actual = _estado.value</span>
+
+<span class="fc" id="L133">        _estado.value = actual.copy(</span>
+
+<span class="fc" id="L135">            tipoCombinacion = opcion,</span>
+
+<span class="fc bfc" id="L137" title="All 2 branches covered.">            proteina = if (opcion == OpcionMenu.SOLO_ENSALADA)</span>
+<span class="fc" id="L138">                null else actual.proteina,</span>
+
+<span class="fc bfc" id="L140" title="All 2 branches covered.">            platoFondo1 = if (opcion == OpcionMenu.SOLO_ENSALADA)</span>
+<span class="fc" id="L141">                null else actual.platoFondo1,</span>
+
+<span class="fc bfc" id="L143" title="All 2 branches covered.">            platoFondo2 = if (opcion == OpcionMenu.DOBLE_PROTEINA)</span>
+<span class="fc" id="L144">                actual.platoFondo2 else null,</span>
+
+            acompanamiento1 = if (
+<span class="fc bfc" id="L147" title="All 2 branches covered.">                opcion == OpcionMenu.SOLO_ENSALADA ||</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">                opcion == OpcionMenu.DOBLE_PROTEINA</span>
+<span class="fc" id="L149">            ) null else actual.acompanamiento1,</span>
+
+            acompanamiento2 = if (
+<span class="fc bfc" id="L152" title="All 2 branches covered.">                opcion == OpcionMenu.DOBLE_ACOMPANAMIENTO</span>
+<span class="fc" id="L153">            ) actual.acompanamiento2 else null</span>
+        )
+
+<span class="fc" id="L156">        recalcularTotal()</span>
+<span class="fc" id="L157">    }</span>
+
+    // Selección de platos de fondo.
+    fun onPlatoFondo1Select(plato: Plato) {
+
+<span class="fc" id="L162">        val actual = _estado.value.platoFondo1</span>
+
+<span class="fc" id="L164">        _estado.value = _estado.value.copy(</span>
+<span class="pc bpc" id="L165" title="1 of 6 branches missed.">            platoFondo1 = if (actual?.id == plato.id) null else plato</span>
+        )
+
+<span class="fc" id="L168">        recalcularTotal()</span>
+<span class="fc" id="L169">    }</span>
+
+    fun onPlatoFondo2Select(plato: Plato) {
+
+<span class="fc" id="L173">        val actual = _estado.value.platoFondo2</span>
+
+<span class="fc" id="L175">        _estado.value = _estado.value.copy(</span>
+<span class="pc bpc" id="L176" title="1 of 6 branches missed.">            platoFondo2 = if (actual?.id == plato.id) null else plato</span>
+        )
+
+<span class="fc" id="L179">        recalcularTotal()</span>
+<span class="fc" id="L180">    }</span>
+
+    // Selección de acompañamientos.
+    fun onAcompanamiento1Select(plato: Plato) {
+
+<span class="fc" id="L185">        val actual = _estado.value.acompanamiento1</span>
+
+<span class="fc" id="L187">        _estado.value = _estado.value.copy(</span>
+<span class="pc bpc" id="L188" title="1 of 6 branches missed.">            acompanamiento1 = if (actual?.id == plato.id) null else plato</span>
+        )
+
+<span class="fc" id="L191">        recalcularTotal()</span>
+<span class="fc" id="L192">    }</span>
+
+    fun onAcompanamiento2Select(plato: Plato) {
+
+<span class="fc" id="L196">        val actual = _estado.value.acompanamiento2</span>
+
+<span class="fc" id="L198">        _estado.value = _estado.value.copy(</span>
+<span class="pc bpc" id="L199" title="1 of 6 branches missed.">            acompanamiento2 = if (actual?.id == plato.id) null else plato</span>
+        )
+
+<span class="fc" id="L202">        recalcularTotal()</span>
+<span class="fc" id="L203">    }</span>
+
+    // Selección de ensalada.
+    fun onEnsaladaSelect(plato: Plato) {
+
+<span class="fc" id="L208">        val actual = _estado.value.ensalada</span>
+
+<span class="pc bpc" id="L210" title="1 of 6 branches missed.">        val seleccion = if (actual?.id == plato.id) null else plato</span>
+
+<span class="fc" id="L212">        _estado.value = _estado.value.copy(</span>
+
+<span class="fc" id="L214">            ensalada = seleccion,</span>
+
+            porcionDobleEnsalada =
+<span class="fc bfc" id="L217" title="All 2 branches covered.">                seleccion != null &amp;&amp;</span>
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">                        _estado.value.porcionDobleEnsalada</span>
+        )
+
+<span class="fc" id="L221">        recalcularTotal()</span>
+<span class="fc" id="L222">    }</span>
+
+    // Permite solicitar dos porciones de ensalada.
+    fun onPorcionDobleEnsaladaChange(esDoble: Boolean) {
+
+<span class="fc" id="L227">        _estado.value = _estado.value.copy(</span>
+            porcionDobleEnsalada =
+<span class="fc bfc" id="L229" title="All 4 branches covered.">                esDoble &amp;&amp; _estado.value.ensalada != null</span>
+        )
+
+<span class="fc" id="L232">        recalcularTotal()</span>
+<span class="fc" id="L233">    }</span>
+
+    // Selección de postre.
+    fun onPostreSelect(plato: Plato) {
+
+<span class="fc" id="L238">        val actual = _estado.value.postre</span>
+
+<span class="fc" id="L240">        _estado.value = _estado.value.copy(</span>
+<span class="pc bpc" id="L241" title="1 of 6 branches missed.">            postre = if (actual?.id == plato.id) null else plato</span>
+        )
+
+<span class="fc" id="L244">        recalcularTotal()</span>
+<span class="fc" id="L245">    }</span>
+
+    // Selección de bebida.
+    fun onBebidaSelect(plato: Plato) {
+
+<span class="fc" id="L250">        val actual = _estado.value.bebida</span>
+
+<span class="fc" id="L252">        _estado.value = _estado.value.copy(</span>
+<span class="pc bpc" id="L253" title="1 of 6 branches missed.">            bebida = if (actual?.id == plato.id) null else plato</span>
+        )
+
+<span class="fc" id="L256">        recalcularTotal()</span>
+<span class="fc" id="L257">    }</span>
+
+    // Limita las observaciones a 500 caracteres.
+    fun onObservacionesChange(texto: String) {
+
+<span class="fc" id="L262">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L263">            observacionesAlimentarias = texto.take(500)</span>
+        )
+<span class="fc" id="L265">    }</span>
+
+    // Eliminación de productos desde el carrito.
+    fun removerPlatoFondo1() {
+
+<span class="fc" id="L270">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L271">            platoFondo1 = null</span>
+        )
+
+<span class="fc" id="L274">        recalcularTotal()</span>
+<span class="fc" id="L275">    }</span>
+
+    fun removerPlatoFondo2() {
+
+<span class="fc" id="L279">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L280">            platoFondo2 = null</span>
+        )
+
+<span class="fc" id="L283">        recalcularTotal()</span>
+<span class="fc" id="L284">    }</span>
+
+    fun removerAcompanamiento1() {
+
+<span class="fc" id="L288">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L289">            acompanamiento1 = null</span>
+        )
+
+<span class="fc" id="L292">        recalcularTotal()</span>
+<span class="fc" id="L293">    }</span>
+
+    fun removerAcompanamiento2() {
+
+<span class="fc" id="L297">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L298">            acompanamiento2 = null</span>
+        )
+
+<span class="fc" id="L301">        recalcularTotal()</span>
+<span class="fc" id="L302">    }</span>
+
+    fun removerEnsalada() {
+
+<span class="fc" id="L306">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L307">            ensalada = null,</span>
+<span class="fc" id="L308">            porcionDobleEnsalada = false</span>
+        )
+
+<span class="fc" id="L311">        recalcularTotal()</span>
+<span class="fc" id="L312">    }</span>
+
+    fun removerPostre() {
+
+<span class="fc" id="L316">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L317">            postre = null</span>
+        )
+
+<span class="fc" id="L320">        recalcularTotal()</span>
+<span class="fc" id="L321">    }</span>
+
+    fun removerBebida() {
+
+<span class="fc" id="L325">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L326">            bebida = null</span>
+        )
+
+<span class="fc" id="L329">        recalcularTotal()</span>
+<span class="fc" id="L330">    }</span>
+
+    // Elimina todas las selecciones del carrito.
+    fun vaciarCarrito() {
+
+<span class="fc" id="L335">        _estado.value = _estado.value.copy(</span>
+
+<span class="fc" id="L337">            proteina = null,</span>
+
+<span class="fc" id="L339">            platoFondo1 = null,</span>
+<span class="fc" id="L340">            platoFondo2 = null,</span>
+
+<span class="fc" id="L342">            acompanamiento1 = null,</span>
+<span class="fc" id="L343">            acompanamiento2 = null,</span>
+
+<span class="fc" id="L345">            ensalada = null,</span>
+<span class="fc" id="L346">            porcionDobleEnsalada = false,</span>
+
+<span class="fc" id="L348">            postre = null,</span>
+<span class="fc" id="L349">            bebida = null,</span>
+
+<span class="fc" id="L351">            observacionesAlimentarias = &quot;&quot;,</span>
+
+<span class="fc" id="L353">            precioTotal = 0</span>
+        )
+<span class="fc" id="L355">    }</span>
+
+    // Obtiene los platos válidos de la combinación seleccionada.
+    fun obtenerPlatosSeleccionados(): List&lt;Plato&gt; {
+
+<span class="fc" id="L360">        val e = _estado.value</span>
+
+<span class="fc" id="L362">        val seleccionados = mutableListOf&lt;Plato&gt;()</span>
+
+<span class="fc bfc" id="L364" title="All 2 branches covered.">        if (e.tipoCombinacion != OpcionMenu.SOLO_ENSALADA) {</span>
+
+<span class="fc bfc" id="L366" title="All 2 branches covered.">            e.proteina?.let {</span>
+<span class="fc" id="L367">                seleccionados.add(it)</span>
+            }
+
+<span class="fc bfc" id="L370" title="All 2 branches covered.">            e.platoFondo1?.let {</span>
+<span class="fc" id="L371">                seleccionados.add(it)</span>
+            }
+
+<span class="fc bfc" id="L374" title="All 2 branches covered.">            if (e.tipoCombinacion == OpcionMenu.DOBLE_PROTEINA) {</span>
+
+<span class="fc bfc" id="L376" title="All 2 branches covered.">                e.platoFondo2?.let {</span>
+<span class="fc" id="L377">                    seleccionados.add(it)</span>
+                }
+
+            } else {
+
+<span class="fc bfc" id="L382" title="All 2 branches covered.">                e.acompanamiento1?.let {</span>
+<span class="fc" id="L383">                    seleccionados.add(it)</span>
+                }
+
+                if (
+<span class="fc bfc" id="L387" title="All 2 branches covered.">                    e.tipoCombinacion ==</span>
+<span class="fc" id="L388">                    OpcionMenu.DOBLE_ACOMPANAMIENTO</span>
+                ) {
+
+<span class="fc bfc" id="L391" title="All 2 branches covered.">                    e.acompanamiento2?.let {</span>
+<span class="fc" id="L392">                        seleccionados.add(it)</span>
+                    }
+                }
+            }
+        }
+
+<span class="fc bfc" id="L398" title="All 2 branches covered.">        e.ensalada?.let {</span>
+
+<span class="fc" id="L400">            seleccionados.add(it)</span>
+
+<span class="fc bfc" id="L402" title="All 2 branches covered.">            if (e.porcionDobleEnsalada) {</span>
+<span class="fc" id="L403">                seleccionados.add(it)</span>
+            }
+<span class="fc" id="L405">        }</span>
+
+<span class="fc bfc" id="L407" title="All 2 branches covered.">        e.postre?.let {</span>
+<span class="fc" id="L408">            seleccionados.add(it)</span>
+        }
+
+<span class="fc bfc" id="L411" title="All 2 branches covered.">        e.bebida?.let {</span>
+<span class="fc" id="L412">            seleccionados.add(it)</span>
+        }
+
+<span class="fc" id="L415">        return seleccionados</span>
+    }
+
+    // Calcula el total utilizando los productos seleccionados.
+    private fun recalcularTotal() {
+
+<span class="fc" id="L421">        _estado.value = _estado.value.copy(</span>
+<span class="fc" id="L422">            precioTotal = obtenerPlatosSeleccionados()</span>
+<span class="fc bfc" id="L423" title="All 2 branches covered.">                .sumOf { it.precio }</span>
+        )
+<span class="fc" id="L425">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

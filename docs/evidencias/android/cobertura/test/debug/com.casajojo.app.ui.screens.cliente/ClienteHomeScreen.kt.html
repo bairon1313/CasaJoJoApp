@@ -1,0 +1,621 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClienteHomeScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.ui.screens.cliente</a> &gt; <span class="el_source">ClienteHomeScreen.kt</span></div><h1>ClienteHomeScreen.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.ui.screens.cliente
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.casajojo.app.R
+import com.casajojo.app.model.OpcionMenu
+import com.casajojo.app.model.Plato
+import com.casajojo.app.ui.theme.DarkBackground
+import com.casajojo.app.ui.theme.DarkSurface
+import com.casajojo.app.ui.theme.ErrorRed
+import com.casajojo.app.ui.theme.OrangePrimary
+import com.casajojo.app.ui.theme.TextMuted
+import com.casajojo.app.ui.theme.TextWhite
+import com.casajojo.app.ui.theme.YellowLogo
+import com.casajojo.app.viewmodel.ClienteMenuViewModel
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import androidx.compose.runtime.remember
+
+<span class="nc bnc" id="L77" title="All 2 branches missed.">@OptIn(ExperimentalMaterial3Api::class)</span>
+@Composable
+fun HomeScreen(
+    nombreCliente: String,
+    telefonoCliente: String,
+    onVerCarritoClick: () -&gt; Unit,
+<span class="nc bnc" id="L83" title="All 2 branches missed.">    cantidadProductosCarrito: Int = 0,</span>
+<span class="nc" id="L84">    menuViewModel: ClienteMenuViewModel = viewModel()</span>
+<span class="nc bnc" id="L85" title="All 6 branches missed.">) {</span>
+<span class="nc" id="L86">    val estado by menuViewModel.estado.collectAsState()</span>
+
+<span class="nc" id="L88">    val fechaSeleccionada by menuViewModel.fechaSeleccionada.collectAsState()</span>
+<span class="nc" id="L89">    val cargando by menuViewModel.cargando.collectAsState()</span>
+<span class="nc" id="L90">    val error by menuViewModel.error.collectAsState()</span>
+<span class="nc" id="L91">    val menuPublicado by menuViewModel.menuPublicado.collectAsState()</span>
+
+<span class="nc" id="L93">    val hoy = LocalDate.now(ZoneId.of(&quot;America/Santiago&quot;))</span>
+<span class="nc" id="L94">    val manana = hoy.plusDays(1)</span>
+<span class="nc" id="L95">    val formatoFecha = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;)</span>
+
+<span class="nc" id="L97">    val cantidadItems = remember(estado) {</span>
+<span class="nc" id="L98">        menuViewModel.obtenerPlatosSeleccionados().size</span>
+    }
+<span class="nc bnc" id="L100" title="All 4 branches missed.">    val menuDisponible = !cargando &amp;&amp; error == null &amp;&amp;</span>
+<span class="nc bnc" id="L101" title="All 4 branches missed.">            menuPublicado?.fechaMenu == fechaSeleccionada.toString()</span>
+
+
+<span class="nc" id="L104">    Scaffold(</span>
+<span class="nc" id="L105">        containerColor = DarkBackground,</span>
+<span class="nc" id="L106">        topBar = {</span>
+<span class="nc" id="L107">            Row(</span>
+<span class="nc" id="L108">                modifier = Modifier</span>
+<span class="nc" id="L109">                    .fillMaxWidth()</span>
+<span class="nc" id="L110">                    .statusBarsPadding()</span>
+<span class="nc" id="L111">                    .padding(horizontal = 16.dp, vertical = 12.dp),</span>
+<span class="nc" id="L112">                verticalAlignment = Alignment.CenterVertically,</span>
+<span class="nc" id="L113">                horizontalArrangement = Arrangement.SpaceBetween</span>
+            ) {
+<span class="nc" id="L115">                Box(</span>
+<span class="nc" id="L116">                    modifier = Modifier</span>
+<span class="nc" id="L117">                        .size(44.dp)</span>
+<span class="nc" id="L118">                        .clip(CircleShape)</span>
+<span class="nc" id="L119">                        .background(Color.Black),</span>
+<span class="nc" id="L120">                    contentAlignment = Alignment.Center</span>
+                ) {
+<span class="nc" id="L122">                    Image(</span>
+<span class="nc" id="L123">                        painter = painterResource(id = R.drawable.logo),</span>
+<span class="nc" id="L124">                        contentDescription = &quot;Logo La Casa De JoJo&quot;,</span>
+<span class="nc" id="L125">                        modifier = Modifier</span>
+<span class="nc" id="L126">                            .fillMaxSize()</span>
+<span class="nc" id="L127">                            .padding(4.dp),</span>
+<span class="nc" id="L128">                        contentScale = ContentScale.Fit</span>
+                    )
+<span class="nc" id="L130">                }</span>
+
+<span class="nc" id="L132">                Column(horizontalAlignment = Alignment.CenterHorizontally) {</span>
+<span class="nc" id="L133">                    Text(</span>
+<span class="nc" id="L134">                        text = &quot;Menú del Día&quot;,</span>
+<span class="nc" id="L135">                        color = YellowLogo,</span>
+<span class="nc" id="L136">                        fontSize = 20.sp,</span>
+<span class="nc" id="L137">                        fontWeight = FontWeight.ExtraBold</span>
+                    )
+<span class="nc" id="L139">                }</span>
+
+                // Equilibra el espacio del logo izquierdo para mantener centrado el título
+<span class="nc" id="L142">                Spacer(modifier = Modifier.size(44.dp))</span>
+<span class="nc" id="L143">            }</span>
+<span class="nc" id="L144">        },</span>
+<span class="nc" id="L145">        bottomBar = {</span>
+<span class="nc" id="L146">            Surface(</span>
+<span class="nc" id="L147">                color = DarkSurface,</span>
+<span class="nc" id="L148">                shadowElevation = 8.dp,</span>
+<span class="nc" id="L149">                modifier = Modifier.fillMaxWidth()</span>
+<span class="nc" id="L150">            ) {</span>
+<span class="nc" id="L151">                Row(</span>
+<span class="nc" id="L152">                    modifier = Modifier</span>
+<span class="nc" id="L153">                        .fillMaxWidth()</span>
+<span class="nc" id="L154">                        .navigationBarsPadding()</span>
+<span class="nc" id="L155">                        .padding(horizontal = 16.dp, vertical = 12.dp),</span>
+<span class="nc" id="L156">                    horizontalArrangement = Arrangement.SpaceBetween,</span>
+<span class="nc" id="L157">                    verticalAlignment = Alignment.CenterVertically</span>
+                ) {
+<span class="nc" id="L159">                    Column {</span>
+<span class="nc" id="L160">                        Text(&quot;Total a pagar&quot;, color = TextMuted, fontSize = 12.sp)</span>
+<span class="nc" id="L161">                        Text(</span>
+<span class="nc" id="L162">                            text = &quot;$${estado.precioTotal}&quot;,</span>
+<span class="nc" id="L163">                            color = YellowLogo,</span>
+<span class="nc" id="L164">                            fontSize = 22.sp,</span>
+<span class="nc" id="L165">                            fontWeight = FontWeight.ExtraBold</span>
+                        )
+<span class="nc" id="L167">                    }</span>
+
+<span class="nc" id="L169">                    Button(</span>
+<span class="nc" id="L170">                        onClick = onVerCarritoClick,</span>
+<span class="nc bnc" id="L171" title="All 4 branches missed.">                        enabled = menuDisponible &amp;&amp; cantidadItems &gt; 0,</span>
+<span class="nc" id="L172">                        colors = ButtonDefaults.buttonColors(</span>
+<span class="nc" id="L173">                            containerColor = YellowLogo,</span>
+<span class="nc" id="L174">                            contentColor = DarkBackground</span>
+                        )
+<span class="nc" id="L176">                    ) {</span>
+<span class="nc" id="L177">                        Icon(</span>
+<span class="nc" id="L178">                            imageVector = Icons.Default.ShoppingCart,</span>
+<span class="nc" id="L179">                            contentDescription = null,</span>
+<span class="nc" id="L180">                            modifier = Modifier.size(18.dp)</span>
+                        )
+<span class="nc" id="L182">                        Spacer(modifier = Modifier.width(6.dp))</span>
+<span class="nc" id="L183">                        Text(</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">                            text = if (cantidadItems &gt; 0) &quot;Ver Carrito ($cantidadItems)&quot; else &quot;Ver Carrito&quot;,</span>
+<span class="nc" id="L185">                            fontWeight = FontWeight.Bold</span>
+                        )
+<span class="nc" id="L187">                    }</span>
+<span class="nc" id="L188">                }</span>
+<span class="nc" id="L189">            }</span>
+<span class="nc" id="L190">        }</span>
+<span class="nc" id="L191">    ) { paddingValues -&gt;</span>
+
+<span class="nc" id="L193">        LazyColumn(</span>
+<span class="nc" id="L194">            modifier = Modifier</span>
+<span class="nc" id="L195">                .fillMaxSize()</span>
+<span class="nc" id="L196">                .padding(paddingValues)</span>
+<span class="nc" id="L197">                .padding(horizontal = 16.dp),</span>
+<span class="nc" id="L198">            verticalArrangement = Arrangement.spacedBy(14.dp)</span>
+<span class="nc" id="L199">        ) {</span>
+<span class="nc" id="L200">            item {</span>
+<span class="nc" id="L201">                Spacer(modifier = Modifier.height(4.dp))</span>
+<span class="nc" id="L202">                Card(</span>
+<span class="nc" id="L203">                    modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L204">                    colors = CardDefaults.cardColors(containerColor = DarkSurface)</span>
+<span class="nc" id="L205">                ) {</span>
+<span class="nc" id="L206">                    Column(modifier = Modifier.padding(16.dp)) {</span>
+<span class="nc" id="L207">                        Text(</span>
+<span class="nc" id="L208">                            text = &quot;Bienvenido $nombreCliente&quot;,</span>
+<span class="nc" id="L209">                            color = YellowLogo,</span>
+<span class="nc" id="L210">                            fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L211">                            fontSize = 15.sp</span>
+                        )
+<span class="nc" id="L213">                        Spacer(modifier = Modifier.height(2.dp))</span>
+<span class="nc" id="L214">                        Text(</span>
+<span class="nc" id="L215">                            text = &quot;Selecciona tus platillos para armar tu comanda.&quot;,</span>
+<span class="nc" id="L216">                            color = TextMuted,</span>
+<span class="nc" id="L217">                            fontSize = 12.sp</span>
+                        )
+<span class="nc" id="L219">                    }</span>
+<span class="nc" id="L220">                }</span>
+<span class="nc" id="L221">            }</span>
+
+            // Selecciona la jornada del menú.
+<span class="nc" id="L224">            item {</span>
+<span class="nc" id="L225">                Card(</span>
+<span class="nc" id="L226">                    modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L227">                    colors = CardDefaults.cardColors(containerColor = DarkSurface)</span>
+<span class="nc" id="L228">                ) {</span>
+<span class="nc" id="L229">                    Column(</span>
+<span class="nc" id="L230">                        modifier = Modifier.padding(16.dp),</span>
+<span class="nc" id="L231">                        verticalArrangement = Arrangement.spacedBy(6.dp)</span>
+                    ) {
+<span class="nc" id="L233">                        Text(</span>
+<span class="nc" id="L234">                            text = &quot;Fecha de retiro&quot;,</span>
+<span class="nc" id="L235">                            color = TextWhite,</span>
+<span class="nc" id="L236">                            fontWeight = FontWeight.Bold</span>
+                        )
+<span class="nc" id="L238">                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc" id="L239">                            listOf(&quot;Hoy&quot; to hoy, &quot;Mañana&quot; to manana)</span>
+<span class="nc" id="L240">                                .forEach { (etiqueta, fecha) -&gt;</span>
+<span class="nc" id="L241">                                    FilterChip(</span>
+<span class="nc" id="L242">                                        selected = fechaSeleccionada == fecha,</span>
+<span class="nc bnc" id="L243" title="All 2 branches missed.">                                        enabled = !cargando,</span>
+<span class="nc" id="L244">                                        onClick = {</span>
+<span class="nc bnc" id="L245" title="All 2 branches missed.">                                            if (fechaSeleccionada != fecha) {</span>
+<span class="nc" id="L246">                                                menuViewModel.cargarMenu(fecha)</span>
+                                            }
+<span class="nc" id="L248">                                        },</span>
+<span class="nc" id="L249">                                        label = { Text(etiqueta) },</span>
+<span class="nc" id="L250">                                        colors = FilterChipDefaults.filterChipColors(</span>
+<span class="nc" id="L251">                                            selectedContainerColor = YellowLogo,</span>
+<span class="nc" id="L252">                                            selectedLabelColor = DarkBackground,</span>
+<span class="nc" id="L253">                                            containerColor = DarkSurface,</span>
+<span class="nc" id="L254">                                            labelColor = TextMuted</span>
+                                        )
+                                    )
+<span class="nc" id="L257">                                }</span>
+<span class="nc" id="L258">                        }</span>
+<span class="nc" id="L259">                        Text(</span>
+<span class="nc" id="L260">                            text = fechaSeleccionada.format(formatoFecha),</span>
+<span class="nc" id="L261">                            color = YellowLogo,</span>
+<span class="nc" id="L262">                            fontSize = 13.sp</span>
+                        )
+<span class="nc" id="L264">                        Text(</span>
+<span class="nc" id="L265">                            text = &quot;Cambiar de fecha vacía el carrito.&quot;,</span>
+<span class="nc" id="L266">                            color = TextMuted,</span>
+<span class="nc" id="L267">                            fontSize = 11.sp</span>
+                        )
+<span class="nc" id="L269">                    }</span>
+<span class="nc" id="L270">                }</span>
+<span class="nc" id="L271">            }</span>
+
+            // No muestra productos mientras se consulta otra jornada.
+<span class="nc bnc" id="L274" title="All 2 branches missed.">            if (!menuDisponible) {</span>
+<span class="nc" id="L275">                item {</span>
+<span class="nc" id="L276">                    Column(</span>
+<span class="nc" id="L277">                        modifier = Modifier.fillMaxWidth().padding(16.dp),</span>
+<span class="nc" id="L278">                        horizontalAlignment = Alignment.CenterHorizontally,</span>
+<span class="nc" id="L279">                        verticalArrangement = Arrangement.spacedBy(8.dp)</span>
+                    ) {
+<span class="nc bnc" id="L281" title="All 2 branches missed.">                        if (cargando) {</span>
+<span class="nc" id="L282">                            CircularProgressIndicator(color = YellowLogo)</span>
+<span class="nc" id="L283">                            Text(&quot;Cargando menú...&quot;, color = TextMuted)</span>
+<span class="nc" id="L284">                        } else {</span>
+<span class="nc" id="L285">                            Text(</span>
+<span class="nc bnc" id="L286" title="All 2 branches missed.">                                text = error ?: &quot;No hay un menú publicado para esta fecha&quot;,</span>
+<span class="nc bnc" id="L287" title="All 2 branches missed.">                                color = if (error != null) ErrorRed else TextMuted,</span>
+<span class="nc" id="L288">                                fontSize = 14.sp</span>
+                            )
+<span class="nc" id="L290">                            TextButton(onClick = { menuViewModel.cargarMenu() }) {</span>
+<span class="nc" id="L291">                                Text(&quot;Reintentar&quot;, color = YellowLogo)</span>
+<span class="nc" id="L292">                            }</span>
+                        }
+<span class="nc" id="L294">                    }</span>
+<span class="nc" id="L295">                }</span>
+<span class="nc" id="L296">                return@LazyColumn</span>
+            }
+
+<span class="nc bnc" id="L299" title="All 2 branches missed.">            if (estado.menuDelDia.isEmpty()) {</span>
+<span class="nc" id="L300">                item {</span>
+<span class="nc" id="L301">                    Text(</span>
+<span class="nc" id="L302">                        text = &quot;No hay platos disponibles para esta jornada.&quot;,</span>
+<span class="nc" id="L303">                        color = TextMuted</span>
+                    )
+<span class="nc" id="L305">                    TextButton(onClick = { menuViewModel.cargarMenu() }) {</span>
+<span class="nc" id="L306">                        Text(&quot;Actualizar menú&quot;, color = YellowLogo)</span>
+<span class="nc" id="L307">                    }</span>
+<span class="nc" id="L308">                }</span>
+<span class="nc" id="L309">                return@LazyColumn</span>
+            }
+
+            // Modalidades de Menú
+<span class="nc" id="L313">            item {</span>
+<span class="nc" id="L314">                Text(</span>
+<span class="nc" id="L315">                    text = &quot;Modalidad del Menú&quot;,</span>
+<span class="nc" id="L316">                    color = TextWhite,</span>
+<span class="nc" id="L317">                    fontSize = 16.sp,</span>
+<span class="nc" id="L318">                    fontWeight = FontWeight.Bold</span>
+                )
+<span class="nc" id="L320">                Spacer(modifier = Modifier.height(8.dp))</span>
+<span class="nc" id="L321">                Row(</span>
+<span class="nc" id="L322">                    modifier = Modifier</span>
+<span class="nc" id="L323">                        .fillMaxWidth()</span>
+<span class="nc" id="L324">                        .horizontalScroll(rememberScrollState()),</span>
+<span class="nc" id="L325">                    horizontalArrangement = Arrangement.spacedBy(8.dp)</span>
+                ) {
+<span class="nc" id="L327">                    listOf(</span>
+<span class="nc" id="L328">                        OpcionMenu.ESTANDAR,</span>
+<span class="nc" id="L329">                        OpcionMenu.DOBLE_PROTEINA,</span>
+<span class="nc" id="L330">                        OpcionMenu.DOBLE_ACOMPANAMIENTO,</span>
+<span class="nc" id="L331">                        OpcionMenu.SOLO_ENSALADA</span>
+<span class="nc" id="L332">                    ).forEach { opcion -&gt;</span>
+<span class="nc" id="L333">                        FilterChip(</span>
+<span class="nc bnc" id="L334" title="All 2 branches missed.">                            selected = estado.tipoCombinacion == opcion,</span>
+<span class="nc" id="L335">                            onClick = { menuViewModel.onTipoCombinacionChange(opcion) },</span>
+<span class="nc" id="L336">                            label = { Text(opcion.etiqueta, fontSize = 12.sp) },</span>
+<span class="nc" id="L337">                            colors = FilterChipDefaults.filterChipColors(</span>
+<span class="nc" id="L338">                                selectedContainerColor = YellowLogo,</span>
+<span class="nc" id="L339">                                selectedLabelColor = DarkBackground,</span>
+<span class="nc" id="L340">                                containerColor = DarkSurface,</span>
+<span class="nc" id="L341">                                labelColor = TextMuted</span>
+                            )
+                        )
+<span class="nc" id="L344">                    }</span>
+<span class="nc" id="L345">                }</span>
+<span class="nc" id="L346">            }</span>
+
+            // =========================================================================
+            // SECCIÓN: PROTEÍNAS Y PLATOS DE FONDO (INDEPENDIENTES)
+            // =========================================================================
+<span class="nc bnc" id="L351" title="All 2 branches missed.">            if (estado.tipoCombinacion != OpcionMenu.SOLO_ENSALADA) {</span>
+
+                // --- 1. SECCIÓN DE PROTEÍNAS ---
+<span class="nc bnc" id="L354" title="All 4 branches missed.">                if (estado.proteinas.isNotEmpty()) {</span>
+<span class="nc" id="L355">                    item {</span>
+<span class="nc" id="L356">                        Text(</span>
+<span class="nc" id="L357">                            text = &quot;Proteínas&quot;,</span>
+<span class="nc" id="L358">                            color = YellowLogo,</span>
+<span class="nc" id="L359">                            fontSize = 16.sp,</span>
+<span class="nc" id="L360">                            fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L361">                            modifier = Modifier.padding(top = 4.dp)</span>
+                        )
+<span class="nc" id="L363">                    }</span>
+<span class="nc" id="L364">                    items(estado.proteinas) { plato -&gt;</span>
+<span class="nc" id="L365">                        TarjetaComidaJoJo(</span>
+<span class="nc" id="L366">                            plato = plato,</span>
+<span class="nc" id="L367">                            seleccionado = estado.proteina?.id == plato.id,</span>
+<span class="nc" id="L368">                            onClick = { menuViewModel.onProteinaSelect(plato) }</span>
+                        )
+<span class="nc" id="L370">                    }</span>
+                }
+
+                // --- 2. SECCIÓN DE PLATOS DE FONDO ---
+<span class="nc bnc" id="L374" title="All 4 branches missed.">                if (estado.fondos.isNotEmpty()) {</span>
+<span class="nc" id="L375">                    item {</span>
+<span class="nc" id="L376">                        Text(</span>
+<span class="nc bnc" id="L377" title="All 2 branches missed.">                            text = if (estado.tipoCombinacion == OpcionMenu.DOBLE_PROTEINA)</span>
+<span class="nc" id="L378">                                &quot;Plato de Fondo 1&quot;</span>
+                            else
+<span class="nc" id="L380">                                &quot;Plato de Fondo&quot;,</span>
+<span class="nc" id="L381">                            color = YellowLogo,</span>
+<span class="nc" id="L382">                            fontSize = 16.sp,</span>
+<span class="nc" id="L383">                            fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L384">                            modifier = Modifier.padding(top = 8.dp)</span>
+                        )
+<span class="nc" id="L386">                    }</span>
+<span class="nc" id="L387">                    items(estado.fondos) { plato -&gt;</span>
+<span class="nc" id="L388">                        TarjetaComidaJoJo(</span>
+<span class="nc" id="L389">                            plato = plato,</span>
+<span class="nc" id="L390">                            seleccionado = estado.platoFondo1?.id == plato.id,</span>
+<span class="nc" id="L391">                            onClick = { menuViewModel.onPlatoFondo1Select(plato) }</span>
+                        )
+<span class="nc" id="L393">                    }</span>
+                }
+
+                // --- 3. SEGUNDO PLATO DE FONDO ---
+<span class="nc bnc" id="L397" title="All 6 branches missed.">                if (estado.tipoCombinacion == OpcionMenu.DOBLE_PROTEINA &amp;&amp; estado.fondos.isNotEmpty()) {</span>
+<span class="nc" id="L398">                    item {</span>
+<span class="nc" id="L399">                        Text(</span>
+<span class="nc" id="L400">                            text = &quot;Plato de Fondo 2&quot;,</span>
+<span class="nc" id="L401">                            color = YellowLogo,</span>
+<span class="nc" id="L402">                            fontSize = 16.sp,</span>
+<span class="nc" id="L403">                            fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L404">                            modifier = Modifier.padding(top = 8.dp)</span>
+                        )
+<span class="nc" id="L406">                    }</span>
+<span class="nc" id="L407">                    items(estado.fondos) { plato -&gt;</span>
+<span class="nc" id="L408">                        TarjetaComidaJoJo(</span>
+<span class="nc" id="L409">                            plato = plato,</span>
+<span class="nc" id="L410">                            seleccionado = estado.platoFondo2?.id == plato.id,</span>
+<span class="nc" id="L411">                            onClick = { menuViewModel.onPlatoFondo2Select(plato) }</span>
+                        )
+<span class="nc" id="L413">                    }</span>
+                }
+            }
+
+            // Acompañamientos
+<span class="nc bnc" id="L418" title="All 4 branches missed.">            if (estado.tipoCombinacion != OpcionMenu.SOLO_ENSALADA &amp;&amp; estado.tipoCombinacion != OpcionMenu.DOBLE_PROTEINA) {</span>
+<span class="nc" id="L419">                item {</span>
+<span class="nc" id="L420">                    Text(</span>
+<span class="nc bnc" id="L421" title="All 2 branches missed.">                        if (estado.tipoCombinacion == OpcionMenu.DOBLE_ACOMPANAMIENTO) &quot;Acompañamiento 1&quot; else &quot;Acompañamiento&quot;,</span>
+<span class="nc" id="L422">                        color = YellowLogo,</span>
+<span class="nc" id="L423">                        fontWeight = FontWeight.Bold</span>
+                    )
+<span class="nc" id="L425">                }</span>
+<span class="nc" id="L426">                items(estado.acompanamientos) { plato -&gt;</span>
+<span class="nc" id="L427">                    TarjetaComidaJoJo(</span>
+<span class="nc" id="L428">                        plato = plato,</span>
+<span class="nc" id="L429">                        seleccionado = estado.acompanamiento1?.id == plato.id,</span>
+<span class="nc" id="L430">                        onClick = { menuViewModel.onAcompanamiento1Select(plato) }</span>
+                    )
+<span class="nc" id="L432">                }</span>
+
+<span class="nc bnc" id="L434" title="All 2 branches missed.">                if (estado.tipoCombinacion == OpcionMenu.DOBLE_ACOMPANAMIENTO) {</span>
+<span class="nc" id="L435">                    item {</span>
+<span class="nc" id="L436">                        Text(</span>
+<span class="nc" id="L437">                            &quot;Acompañamiento 2&quot;,</span>
+<span class="nc" id="L438">                            color = YellowLogo,</span>
+<span class="nc" id="L439">                            fontWeight = FontWeight.Bold</span>
+                        )
+<span class="nc" id="L441">                    }</span>
+<span class="nc" id="L442">                    items(estado.acompanamientos) { plato -&gt;</span>
+<span class="nc" id="L443">                        TarjetaComidaJoJo(</span>
+<span class="nc" id="L444">                            plato = plato,</span>
+<span class="nc" id="L445">                            seleccionado = estado.acompanamiento2?.id == plato.id,</span>
+<span class="nc" id="L446">                            onClick = { menuViewModel.onAcompanamiento2Select(plato) }</span>
+                        )
+<span class="nc" id="L448">                    }</span>
+                }
+            }
+
+            // Ensaladas
+<span class="nc" id="L453">            item {</span>
+<span class="nc" id="L454">                Text(</span>
+<span class="nc" id="L455">                    &quot;Ensalada&quot;,</span>
+<span class="nc" id="L456">                    color = YellowLogo,</span>
+<span class="nc" id="L457">                    fontWeight = FontWeight.Bold</span>
+                )
+<span class="nc" id="L459">            }</span>
+<span class="nc" id="L460">            items(estado.ensaladas) { plato -&gt;</span>
+<span class="nc" id="L461">                TarjetaComidaJoJo(</span>
+<span class="nc" id="L462">                    plato = plato,</span>
+<span class="nc" id="L463">                    seleccionado = estado.ensalada?.id == plato.id,</span>
+<span class="nc" id="L464">                    onClick = { menuViewModel.onEnsaladaSelect(plato) }</span>
+                )
+<span class="nc" id="L466">            }</span>
+
+<span class="nc" id="L468">            item {</span>
+<span class="nc" id="L469">                Card(</span>
+<span class="nc" id="L470">                    colors = CardDefaults.cardColors(containerColor = DarkSurface),</span>
+<span class="nc" id="L471">                    modifier = Modifier.fillMaxWidth()</span>
+<span class="nc" id="L472">                ) {</span>
+<span class="nc" id="L473">                    Row(</span>
+<span class="nc" id="L474">                        modifier = Modifier.padding(8.dp),</span>
+<span class="nc" id="L475">                        verticalAlignment = Alignment.CenterVertically</span>
+                    ) {
+<span class="nc" id="L477">                        Checkbox(</span>
+<span class="nc" id="L478">                            checked = estado.porcionDobleEnsalada,</span>
+<span class="nc bnc" id="L479" title="All 2 branches missed.">                            enabled = estado.ensalada != null,</span>
+<span class="nc" id="L480">                            onCheckedChange = { menuViewModel.onPorcionDobleEnsaladaChange(it) },</span>
+<span class="nc" id="L481">                            colors = CheckboxDefaults.colors(checkedColor = YellowLogo)</span>
+                        )
+<span class="nc" id="L483">                        Text(&quot;Doble porción de ensalada&quot;, color = TextWhite, fontSize = 13.sp)</span>
+<span class="nc" id="L484">                    }</span>
+<span class="nc" id="L485">                }</span>
+<span class="nc" id="L486">            }</span>
+
+            // Postres
+<span class="nc bnc" id="L489" title="All 4 branches missed.">            if (estado.postres.isNotEmpty()) {</span>
+<span class="nc" id="L490">                item {</span>
+<span class="nc" id="L491">                    Text(</span>
+<span class="nc" id="L492">                        &quot;Postre&quot;,</span>
+<span class="nc" id="L493">                        color = YellowLogo,</span>
+<span class="nc" id="L494">                        fontWeight = FontWeight.Bold</span>
+                    )
+<span class="nc" id="L496">                }</span>
+<span class="nc" id="L497">                items(estado.postres) { plato -&gt;</span>
+<span class="nc" id="L498">                    TarjetaComidaJoJo(</span>
+<span class="nc" id="L499">                        plato = plato,</span>
+<span class="nc" id="L500">                        seleccionado = estado.postre?.id == plato.id,</span>
+<span class="nc" id="L501">                        onClick = { menuViewModel.onPostreSelect(plato) }</span>
+                    )
+<span class="nc" id="L503">                }</span>
+            }
+
+            // Bebidas
+<span class="nc bnc" id="L507" title="All 4 branches missed.">            if (estado.bebidas.isNotEmpty()) {</span>
+<span class="nc" id="L508">                item {</span>
+<span class="nc" id="L509">                    Text(</span>
+<span class="nc" id="L510">                        &quot;Bebida&quot;,</span>
+<span class="nc" id="L511">                        color = YellowLogo,</span>
+<span class="nc" id="L512">                        fontWeight = FontWeight.Bold</span>
+                    )
+<span class="nc" id="L514">                }</span>
+<span class="nc" id="L515">                items(estado.bebidas) { plato -&gt;</span>
+<span class="nc" id="L516">                    TarjetaComidaJoJo(</span>
+<span class="nc" id="L517">                        plato = plato,</span>
+<span class="nc" id="L518">                        seleccionado = estado.bebida?.id == plato.id,</span>
+<span class="nc" id="L519">                        onClick = { menuViewModel.onBebidaSelect(plato) }</span>
+                    )
+<span class="nc" id="L521">                }</span>
+            }
+
+            // Observaciones
+<span class="nc" id="L525">            item {</span>
+<span class="nc" id="L526">                Text(</span>
+<span class="nc" id="L527">                    text = &quot;Observaciones alimentarias&quot;,</span>
+<span class="nc" id="L528">                    color = TextWhite,</span>
+<span class="nc" id="L529">                    fontWeight = FontWeight.Bold</span>
+                )
+<span class="nc" id="L531">                Spacer(modifier = Modifier.height(4.dp))</span>
+<span class="nc" id="L532">                OutlinedTextField(</span>
+<span class="nc" id="L533">                    value = estado.observacionesAlimentarias,</span>
+<span class="nc" id="L534">                    onValueChange = { menuViewModel.onObservacionesChange(it) },</span>
+<span class="nc" id="L535">                    modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L536">                    placeholder = {</span>
+<span class="nc" id="L537">                        Text(</span>
+<span class="nc" id="L538">                            text = &quot;Sin sal, aderezo aparte, alergia&quot;,</span>
+<span class="nc" id="L539">                            color = TextMuted,</span>
+<span class="nc" id="L540">                            fontSize = 13.sp</span>
+                        )
+<span class="nc" id="L542">                    },</span>
+<span class="nc" id="L543">                    colors = OutlinedTextFieldDefaults.colors(</span>
+<span class="nc" id="L544">                        focusedBorderColor = YellowLogo,</span>
+<span class="nc" id="L545">                        unfocusedBorderColor = DarkSurface,</span>
+<span class="nc" id="L546">                        focusedTextColor = TextWhite,</span>
+<span class="nc" id="L547">                        unfocusedTextColor = TextWhite</span>
+                    )
+                )
+<span class="nc" id="L550">                Spacer(modifier = Modifier.height(20.dp))</span>
+<span class="nc" id="L551">            }</span>
+<span class="nc" id="L552">        }</span>
+<span class="nc" id="L553">    }</span>
+<span class="nc" id="L554">}</span>
+
+@Composable
+fun TarjetaComidaJoJo(
+    plato: Plato,
+    seleccionado: Boolean,
+    onClick: () -&gt; Unit
+<span class="nc" id="L561">) {</span>
+<span class="nc" id="L562">    Card(</span>
+<span class="nc" id="L563">        modifier = Modifier</span>
+<span class="nc" id="L564">            .fillMaxWidth()</span>
+<span class="nc bnc" id="L565" title="All 2 branches missed.">            .clickable { onClick() },</span>
+<span class="nc" id="L566">        colors = CardDefaults.cardColors(</span>
+<span class="nc bnc" id="L567" title="All 2 branches missed.">            containerColor = if (seleccionado) DarkSurface.copy(alpha = 0.95f) else DarkSurface</span>
+        ),
+<span class="nc bnc" id="L569" title="All 2 branches missed.">        border = if (seleccionado) BorderStroke(1.5.dp, OrangePrimary) else null,</span>
+<span class="nc" id="L570">        shape = RoundedCornerShape(10.dp)</span>
+<span class="nc" id="L571">    ) {</span>
+<span class="nc" id="L572">        Row(</span>
+<span class="nc" id="L573">            modifier = Modifier</span>
+<span class="nc" id="L574">                .fillMaxWidth()</span>
+<span class="nc" id="L575">                .padding(horizontal = 14.dp, vertical = 12.dp),</span>
+<span class="nc" id="L576">            verticalAlignment = Alignment.CenterVertically</span>
+        ) {
+<span class="nc" id="L578">            Column(modifier = Modifier.weight(1f)) {</span>
+<span class="nc" id="L579">                Text(</span>
+<span class="nc" id="L580">                    text = plato.nombre,</span>
+<span class="nc bnc" id="L581" title="All 2 branches missed.">                    color = if (seleccionado) YellowLogo else TextWhite,</span>
+<span class="nc" id="L582">                    fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L583">                    fontSize = 14.sp</span>
+                )
+<span class="nc bnc" id="L585" title="All 4 branches missed.">                if (plato.descripcion.isNotBlank()) {</span>
+<span class="nc" id="L586">                    Spacer(modifier = Modifier.height(2.dp))</span>
+<span class="nc" id="L587">                    Text(</span>
+<span class="nc" id="L588">                        text = plato.descripcion,</span>
+<span class="nc" id="L589">                        color = TextMuted,</span>
+<span class="nc" id="L590">                        fontSize = 11.sp,</span>
+<span class="nc" id="L591">                        maxLines = 1,</span>
+<span class="nc" id="L592">                        overflow = TextOverflow.Ellipsis</span>
+                    )
+                }
+<span class="nc" id="L595">            }</span>
+<span class="nc" id="L596">            Spacer(modifier = Modifier.width(10.dp))</span>
+<span class="nc" id="L597">            Text(</span>
+<span class="nc" id="L598">                text = &quot;+$${plato.precio}&quot;,</span>
+<span class="nc" id="L599">                color = YellowLogo,</span>
+<span class="nc" id="L600">                fontWeight = FontWeight.Bold,</span>
+<span class="nc" id="L601">                fontSize = 14.sp</span>
+            )
+<span class="nc" id="L603">            Spacer(modifier = Modifier.width(12.dp))</span>
+<span class="nc" id="L604">            Box(</span>
+<span class="nc" id="L605">                modifier = Modifier</span>
+<span class="nc" id="L606">                    .size(28.dp)</span>
+<span class="nc" id="L607">                    .clip(CircleShape)</span>
+<span class="nc bnc" id="L608" title="All 2 branches missed.">                    .background(if (seleccionado) YellowLogo else DarkBackground),</span>
+<span class="nc" id="L609">                contentAlignment = Alignment.Center</span>
+            ) {
+<span class="nc" id="L611">                Icon(</span>
+<span class="nc bnc" id="L612" title="All 2 branches missed.">                    imageVector = if (seleccionado) Icons.Default.Check else Icons.Default.Add,</span>
+<span class="nc bnc" id="L613" title="All 2 branches missed.">                    contentDescription = if (seleccionado) &quot;Seleccionado&quot; else &quot;Agregar&quot;,</span>
+<span class="nc bnc" id="L614" title="All 2 branches missed.">                    tint = if (seleccionado) DarkBackground else TextMuted,</span>
+<span class="nc" id="L615">                    modifier = Modifier.size(16.dp)</span>
+                )
+<span class="nc" id="L617">            }</span>
+<span class="nc" id="L618">        }</span>
+<span class="nc" id="L619">    }</span>
+<span class="nc" id="L620">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

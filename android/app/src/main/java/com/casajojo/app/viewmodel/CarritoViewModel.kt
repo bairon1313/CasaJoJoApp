@@ -21,11 +21,11 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 class CarritoViewModel(
-        private val registrarPedido: suspend (Pedido) -> Pedido =
-PedidoRepository::agregarPedido,
-private val reloj: Clock =
+    private val registrarPedido: suspend (Pedido) -> Pedido =
+        PedidoRepository.instancia::agregarPedido,
+    private val reloj: Clock =
         Clock.system(ZoneId.of("America/Santiago"))
-        ) : ViewModel() {
+) : ViewModel() {
 
     private val _cargando = MutableStateFlow(false)
     val cargando = _cargando.asStateFlow()
@@ -38,15 +38,16 @@ private val reloj: Clock =
 
     // Valida y registra el pedido en el backend.
     fun confirmarPedido(
-            cliente: ClienteResponseDto?,
-            menu: MenuDiarioResponseDto?,
-            estadoMenu: MenuUiState,
-            platos: List<Plato>,
-    horaRetiro: String
+        cliente: ClienteResponseDto?,
+        menu: MenuDiarioResponseDto?,
+        estadoMenu: MenuUiState,
+        platos: List<Plato>,
+        horaRetiro: String
     ) {
+
         if (_cargando.value || _pedidoConfirmado.value != null) return
 
-                _error.value = null
+        _error.value = null
 
         if (cliente == null || !cliente.activo || cliente.idCliente <= 0) {
             _error.value = "Debes identificarte nuevamente"
@@ -76,7 +77,8 @@ private val reloj: Clock =
         }
 
         if (hora !in LocalTime.of(9, 0)..LocalTime.of(15, 0)) {
-            _error.value = "La hora de retiro debe estar entre las 09:00 y las 15:00"
+            _error.value =
+                "La hora de retiro debe estar entre las 09:00 y las 15:00"
             return
         }
 
@@ -89,43 +91,50 @@ private val reloj: Clock =
 
         // Impide registrar pedidos con una fecha u hora pasada.
         if (!fecha.atTime(hora).isAfter(LocalDateTime.now(reloj))) {
-            _error.value = "La fecha y hora de retiro deben ser posteriores a la actual"
+            _error.value =
+                "La fecha y hora de retiro deben ser posteriores a la actual"
             return
         }
 
+        // Verifica que los productos pertenezcan al menú publicado.
         if (platos.any {
-            it.idMenu != menu.idMenu ||
-                    (it.idMenuDetalle ?: 0) <= 0
-        }) {
+                it.idMenu != menu.idMenu ||
+                        (it.idMenuDetalle ?: 0) <= 0
+            }) {
+
             _error.value = "Existen productos que no pertenecen al menú"
             return
         }
 
         val nuevoPedido = Pedido(
-                nombreCliente = cliente.nombre,
-                telefonoCliente = cliente.telefono,
-                platosSeleccionados = platos,
-                observaciones = estadoMenu.observacionesAlimentarias,
-                horaRetiro = horaRetiro,
-                idCliente = cliente.idCliente,
-                idMenu = menu.idMenu,
-                fechaMenu = menu.fechaMenu,
-                tipoCombinacion = estadoMenu.tipoCombinacion.name,
-                porcionDobleEnsalada = estadoMenu.porcionDobleEnsalada,
-                precioTotal = platos.sumOf { it.precio.toLong() }
+            nombreCliente = cliente.nombre,
+            telefonoCliente = cliente.telefono,
+            platosSeleccionados = platos,
+            observaciones = estadoMenu.observacionesAlimentarias,
+            horaRetiro = horaRetiro,
+            idCliente = cliente.idCliente,
+            idMenu = menu.idMenu,
+            fechaMenu = menu.fechaMenu,
+            tipoCombinacion = estadoMenu.tipoCombinacion.name,
+            porcionDobleEnsalada = estadoMenu.porcionDobleEnsalada,
+            precioTotal = platos.sumOf { it.precio.toLong() }
         )
 
         _cargando.value = true
 
         viewModelScope.launch {
+
             try {
 
                 // Solo confirma cuando el servidor responde correctamente.
                 _pedidoConfirmado.value = registrarPedido(nuevoPedido)
 
             } catch (e: CancellationException) {
+
                 throw e
+
             } catch (e: HttpException) {
+
                 _error.value = when (e.code()) {
                     400 -> "Pedido inválido o productos no disponibles"
                     404 -> "El cliente o menú no fue encontrado"
@@ -133,21 +142,29 @@ private val reloj: Clock =
                     503 -> "Servicio temporalmente no disponible"
                     else -> "Error del servidor: ${e.code()}"
                 }
+
             } catch (e: IOException) {
+
                 _error.value =
-                        "No se pudo confirmar la respuesta. Consulta con caja antes de reintentar."
+                    "No se pudo confirmar la respuesta. Consulta con caja antes de reintentar."
+
             } catch (e: Exception) {
+
                 _error.value = e.message ?: "Error al registrar el pedido"
+
             } finally {
+
                 _cargando.value = false
             }
         }
     }
 
+    // Limpia el mensaje de error.
     fun limpiarError() {
         _error.value = null
     }
 
+    // Limpia la confirmación para permitir un nuevo pedido.
     fun limpiarConfirmacion() {
         _pedidoConfirmado.value = null
         _error.value = null

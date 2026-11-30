@@ -1,5 +1,6 @@
 package com.casajojo.app.data.repository
 
+import com.casajojo.app.data.remote.PedidoApiService
 import com.casajojo.app.data.remote.RetrofitClient
 import com.casajojo.app.data.remote.dto.PedidoRequestDto
 import com.casajojo.app.data.remote.dto.PedidoDetalleRequestDto
@@ -13,34 +14,49 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import retrofit2.HttpException
 
-object PedidoRepository {
+class PedidoRepository(
+    private val api: PedidoApiService = RetrofitClient.pedidoApi
+) {
 
-    private val api = RetrofitClient.pedidoApi
+    // Instancia compartida para las pantallas de la aplicación.
+    companion object {
+        val instancia: PedidoRepository by lazy {
+            PedidoRepository()
+        }
+    }
 
     private val _pedidos = MutableStateFlow<List<Pedido>>(emptyList())
     val pedidos: StateFlow<List<Pedido>> = _pedidos.asStateFlow()
 
     // Recupera todos los pedidos registrados.
     suspend fun cargarPedidos() {
-        _pedidos.value = api.listarPedidos().map { convertirPedido(it) }
+
+        _pedidos.value = api.listarPedidos()
+            .map { convertirPedido(it) }
     }
 
     // Recupera los pedidos de una jornada.
     suspend fun cargarPedidosPorJornada(fecha: String) {
+
         _pedidos.value = api.listarPedidosPorJornada(fecha)
             .map { convertirPedido(it) }
     }
 
     // Recupera el historial de un cliente.
     suspend fun obtenerPedidosCliente(idCliente: Int): List<Pedido> {
+
         return api.listarPedidosPorCliente(idCliente)
             .map { convertirPedido(it) }
     }
 
     // Registra un pedido en el backend.
     suspend fun agregarPedido(pedido: Pedido): Pedido {
+
         val solicitud = crearSolicitud(pedido)
-        val registrado = convertirPedido(api.crearPedido(solicitud))
+
+        val registrado = convertirPedido(
+            api.crearPedido(solicitud)
+        )
 
         actualizarLista(registrado)
 
@@ -49,6 +65,7 @@ object PedidoRepository {
 
     // Modifica un pedido existente.
     suspend fun editarPedido(pedido: Pedido): Pedido {
+
         val actualizado = convertirPedido(
             api.actualizarPedido(
                 pedido.id,
@@ -66,8 +83,12 @@ object PedidoRepository {
         idPedido: Int,
         nuevoEstado: EstadoPedido
     ) {
+
         val actualizado = convertirPedido(
-            api.cambiarEstadoPedido(idPedido, nuevoEstado.name)
+            api.cambiarEstadoPedido(
+                idPedido,
+                nuevoEstado.name
+            )
         )
 
         actualizarLista(actualizado)
@@ -75,6 +96,7 @@ object PedidoRepository {
 
     // Cancela un pedido según las reglas del backend.
     suspend fun cancelarPedido(idPedido: Int) {
+
         val actualizado = convertirPedido(
             api.cancelarPedido(idPedido)
         )
@@ -84,6 +106,7 @@ object PedidoRepository {
 
     // Eliminación lógica del pedido.
     suspend fun eliminarPedido(idPedido: Int) {
+
         val respuesta = api.eliminarPedido(idPedido)
 
         if (!respuesta.isSuccessful) {
@@ -125,6 +148,7 @@ object PedidoRepository {
             }
             .eachCount()
             .map { (idMenuDetalle, cantidad) ->
+
                 PedidoDetalleRequestDto(
                     idMenuDetalle = idMenuDetalle,
                     cantidad = cantidad
@@ -149,6 +173,7 @@ object PedidoRepository {
         val platos = dto.detalles.flatMap { detalle ->
 
             List(detalle.cantidad) {
+
                 Plato(
                     id = detalle.idPlato,
                     nombre = detalle.nombrePlato,
@@ -183,12 +208,17 @@ object PedidoRepository {
 
     // Sincroniza la lista local con la respuesta del backend.
     private fun actualizarLista(pedido: Pedido) {
+
         _pedidos.update { lista ->
+
             if (lista.any { it.id == pedido.id }) {
+
                 lista.map {
                     if (it.id == pedido.id) pedido else it
                 }
+
             } else {
+
                 lista + pedido
             }
         }

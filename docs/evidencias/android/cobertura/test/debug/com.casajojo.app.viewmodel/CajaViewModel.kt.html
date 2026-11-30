@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CajaViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.viewmodel</a> &gt; <span class="el_source">CajaViewModel.kt</span></div><h1>CajaViewModel.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.casajojo.app.data.repository.PedidoRepository
+import com.casajojo.app.model.EstadoPedido
+import com.casajojo.app.model.Pedido
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+
+typealias ConteosEstadoMap = Map&lt;EstadoPedido?, Int&gt;
+
+<span class="pc" id="L22">class CajaViewModel(</span>
+<span class="pc" id="L23">    private val repository: PedidoRepository = PedidoRepository.instancia</span>
+<span class="pc" id="L24">) : ViewModel() {</span>
+
+<span class="fc" id="L26">    private val _filtroEstado = MutableStateFlow&lt;EstadoPedido?&gt;(null)</span>
+<span class="fc" id="L27">    val filtroEstado = _filtroEstado.asStateFlow()</span>
+
+<span class="fc" id="L29">    private val _cargando = MutableStateFlow(false)</span>
+<span class="fc" id="L30">    val cargando = _cargando.asStateFlow()</span>
+
+<span class="fc" id="L32">    private val _error = MutableStateFlow&lt;String?&gt;(null)</span>
+<span class="fc" id="L33">    val error = _error.asStateFlow()</span>
+
+    // Contadores reactivos por estado.
+<span class="fc" id="L36">    val conteosPorEstado: StateFlow&lt;ConteosEstadoMap&gt; =</span>
+<span class="fc" id="L37">        repository.pedidos</span>
+<span class="fc" id="L38">            .map { lista -&gt;</span>
+
+<span class="fc" id="L40">                buildMap&lt;EstadoPedido?, Int&gt; {</span>
+
+<span class="fc" id="L42">                    put(null, lista.size)</span>
+
+<span class="fc" id="L44">                    EstadoPedido.entries.forEach { estado -&gt;</span>
+
+<span class="fc" id="L46">                        put(</span>
+<span class="fc" id="L47">                            estado,</span>
+<span class="fc" id="L48">                            lista.count { it.estado == estado }</span>
+                        )
+<span class="fc" id="L50">                    }</span>
+<span class="fc" id="L51">                }</span>
+            }
+<span class="fc" id="L53">            .stateIn(</span>
+<span class="fc" id="L54">                scope = viewModelScope,</span>
+<span class="fc" id="L55">                started = SharingStarted.WhileSubscribed(5000),</span>
+<span class="fc" id="L56">                initialValue = mapOf(null to 0)</span>
+            )
+
+    // Filtra y prioriza los pedidos pendientes.
+<span class="fc" id="L60">    val pedidos: StateFlow&lt;List&lt;Pedido&gt;&gt; = combine(</span>
+<span class="fc" id="L61">        repository.pedidos,</span>
+<span class="fc" id="L62">        _filtroEstado</span>
+    ) { lista, filtro -&gt;
+
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        val filtrados = if (filtro == null) {</span>
+<span class="fc" id="L66">            lista</span>
+        } else {
+<span class="fc bfc" id="L68" title="All 2 branches covered.">            lista.filter { it.estado == filtro }</span>
+        }
+
+<span class="fc" id="L71">        filtrados.sortedWith(</span>
+<span class="fc" id="L72">            compareBy&lt;Pedido&gt; {</span>
+<span class="fc" id="L73">                it.estado == EstadoPedido.ENTREGADO ||</span>
+<span class="fc" id="L74">                        it.estado == EstadoPedido.CANCELADO</span>
+            }
+<span class="fc" id="L76">                .thenBy { it.fechaMenu }</span>
+<span class="fc" id="L77">                .thenBy { it.horaRetiro }</span>
+<span class="fc" id="L78">                .thenBy { it.id }</span>
+<span class="fc" id="L79">        )</span>
+
+<span class="fc" id="L81">    }.stateIn(</span>
+<span class="fc" id="L82">        scope = viewModelScope,</span>
+<span class="fc" id="L83">        started = SharingStarted.WhileSubscribed(5000),</span>
+<span class="fc" id="L84">        initialValue = emptyList()</span>
+    )
+
+    // Recupera los pedidos al iniciar el ViewModel.
+<span class="fc" id="L88">    init {</span>
+<span class="fc" id="L89">        cargarPedidos()</span>
+<span class="fc" id="L90">    }</span>
+
+    fun cargarPedidos() {
+
+<span class="fc" id="L94">        ejecutarOperacion {</span>
+<span class="fc" id="L95">            repository.cargarPedidos()</span>
+<span class="fc" id="L96">        }</span>
+<span class="fc" id="L97">    }</span>
+
+    fun seleccionarFiltro(estado: EstadoPedido?) {
+<span class="fc" id="L100">        _filtroEstado.value = estado</span>
+<span class="fc" id="L101">    }</span>
+
+    // Avanza al siguiente estado permitido.
+    fun avanzarEstado(pedido: Pedido) {
+
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        val siguiente = pedido.estado.siguienteEstado() ?: return</span>
+
+<span class="fc" id="L108">        cambiarEstado(pedido.id, siguiente)</span>
+<span class="fc" id="L109">    }</span>
+
+    // Impide retroceder el estado de un pedido.
+    fun retrocederEstado(pedido: Pedido) {
+
+<span class="fc" id="L114">        _error.value =</span>
+<span class="fc" id="L115">            &quot;No se puede retroceder el estado del pedido #${pedido.id}&quot;</span>
+<span class="fc" id="L116">    }</span>
+
+    fun marcarEnPreparacion(idPedido: Int) {
+
+<span class="fc" id="L120">        cambiarEstado(</span>
+<span class="fc" id="L121">            idPedido,</span>
+<span class="fc" id="L122">            EstadoPedido.EN_PREPARACION</span>
+        )
+<span class="fc" id="L124">    }</span>
+
+    fun marcarComoListo(idPedido: Int) {
+
+<span class="fc" id="L128">        cambiarEstado(</span>
+<span class="fc" id="L129">            idPedido,</span>
+<span class="fc" id="L130">            EstadoPedido.LISTO</span>
+        )
+<span class="fc" id="L132">    }</span>
+
+    fun marcarEntregado(idPedido: Int) {
+
+<span class="fc" id="L136">        cambiarEstado(</span>
+<span class="fc" id="L137">            idPedido,</span>
+<span class="fc" id="L138">            EstadoPedido.ENTREGADO</span>
+        )
+<span class="fc" id="L140">    }</span>
+
+    // Valida la transición antes de enviarla al backend.
+    fun cambiarEstado(
+        idPedido: Int,
+        nuevoEstado: EstadoPedido
+    ) {
+
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (_cargando.value) return</span>
+
+<span class="fc" id="L150">        val pedido = repository.pedidos.value</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">            .firstOrNull { it.id == idPedido }</span>
+
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (pedido == null) {</span>
+
+<span class="fc" id="L155">            _error.value = &quot;Pedido no encontrado&quot;</span>
+
+<span class="fc" id="L157">            return</span>
+        }
+
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (pedido.estado.siguienteEstado() != nuevoEstado) {</span>
+
+<span class="fc" id="L162">            _error.value = &quot;El cambio de estado no está permitido&quot;</span>
+
+<span class="fc" id="L164">            return</span>
+        }
+
+<span class="fc" id="L167">        ejecutarOperacion {</span>
+
+<span class="fc" id="L169">            repository.actualizarEstado(</span>
+<span class="fc" id="L170">                idPedido,</span>
+<span class="fc" id="L171">                nuevoEstado</span>
+            )
+<span class="fc" id="L173">        }</span>
+<span class="fc" id="L174">    }</span>
+
+    // Limpia el mensaje de error.
+    fun limpiarError() {
+<span class="fc" id="L178">        _error.value = null</span>
+<span class="fc" id="L179">    }</span>
+
+    // Centraliza las corrutinas y el manejo de errores.
+    private fun ejecutarOperacion(
+        operacion: suspend () -&gt; Unit
+    ) {
+
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        if (_cargando.value) return</span>
+
+<span class="fc" id="L188">        _cargando.value = true</span>
+<span class="fc" id="L189">        _error.value = null</span>
+
+<span class="fc" id="L191">        viewModelScope.launch {</span>
+
+<span class="fc" id="L193">            try {</span>
+
+<span class="fc" id="L195">                operacion()</span>
+
+<span class="fc" id="L197">            } catch (e: CancellationException) {</span>
+
+<span class="fc" id="L199">                throw e</span>
+
+<span class="fc" id="L201">            } catch (e: HttpException) {</span>
+
+<span class="fc bfc" id="L203" title="All 5 branches covered.">                _error.value = when (e.code()) {</span>
+
+<span class="fc" id="L205">                    400 -&gt; &quot;La operación no está permitida&quot;</span>
+
+<span class="fc" id="L207">                    404 -&gt; &quot;Pedido no encontrado&quot;</span>
+
+<span class="fc" id="L209">                    409 -&gt; &quot;Conflicto con el estado actual del pedido&quot;</span>
+
+<span class="fc" id="L211">                    503 -&gt; &quot;Servicio temporalmente no disponible&quot;</span>
+
+<span class="fc" id="L213">                    else -&gt; &quot;Error del servidor: ${e.code()}&quot;</span>
+                }
+
+<span class="fc" id="L216">            } catch (e: IOException) {</span>
+
+<span class="fc" id="L218">                _error.value = &quot;No se pudo conectar con el servidor&quot;</span>
+
+<span class="fc" id="L220">            } catch (e: Exception) {</span>
+
+<span class="fc bfc" id="L222" title="All 2 branches covered.">                _error.value = e.message ?: &quot;Error inesperado&quot;</span>
+
+            } finally {
+
+<span class="fc" id="L226">                _cargando.value = false</span>
+            }
+<span class="fc" id="L228">        }</span>
+<span class="fc" id="L229">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

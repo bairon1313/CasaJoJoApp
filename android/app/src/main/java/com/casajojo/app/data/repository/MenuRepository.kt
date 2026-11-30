@@ -1,5 +1,6 @@
 package com.casajojo.app.data.repository
 
+import com.casajojo.app.data.remote.MenuApiService
 import com.casajojo.app.data.remote.RetrofitClient
 import com.casajojo.app.data.remote.dto.PlatoRequestDto
 import com.casajojo.app.data.remote.dto.PlatoResponseDto
@@ -13,9 +14,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import retrofit2.HttpException
 
-object MenuRepository {
+class MenuRepository(
+    private val api: MenuApiService = RetrofitClient.menuApi
+) {
 
-    private val api = RetrofitClient.menuApi
+    // Instancia compartida para las pantallas de la aplicación.
+    companion object {
+        val instancia: MenuRepository by lazy {
+            MenuRepository()
+        }
+    }
 
     // Catálogo utilizado por el administrador.
     private val _platos = MutableStateFlow<List<Plato>>(emptyList())
@@ -37,18 +45,22 @@ object MenuRepository {
 
     // Recupera el catálogo desde el backend.
     suspend fun cargarPlatos() {
+
         _platos.value = api.listarPlatos()
             .map { convertirPlato(it) }
     }
 
     // Registra un plato en la base de datos.
     suspend fun agregarPlato(plato: Plato) {
+
         api.crearPlato(crearSolicitud(plato))
+
         cargarPlatos()
     }
 
     // Actualiza un plato existente.
     suspend fun editarPlato(plato: Plato) {
+
         api.actualizarPlato(
             plato.id,
             crearSolicitud(plato)
@@ -59,6 +71,7 @@ object MenuRepository {
 
     // Elimina lógicamente un plato.
     suspend fun eliminarPlato(id: Int) {
+
         val respuesta = api.eliminarPlato(id)
 
         if (!respuesta.isSuccessful) {
@@ -70,8 +83,10 @@ object MenuRepository {
 
     // Cambia la disponibilidad de un plato del catálogo.
     suspend fun toggleDisponibilidad(id: Int) {
-        val plato = _platos.value.firstOrNull { it.id == id }
-            ?: throw IllegalArgumentException("Plato no encontrado")
+
+        val plato = _platos.value.firstOrNull {
+            it.id == id
+        } ?: throw IllegalArgumentException("Plato no encontrado")
 
         api.cambiarDisponibilidadPlato(
             id,
@@ -87,17 +102,24 @@ object MenuRepository {
 
     // Recupera el menú publicado para una fecha.
     suspend fun cargarMenuDelDia(fecha: String) {
+
         _menuPublicado.value = null
         _menuDelDia.value = emptyList()
 
         val menu = try {
+
             api.obtenerMenuPublicado(fecha)
+
         } catch (e: HttpException) {
+
             if (e.code() == 404) return
+
             throw e
         }
 
-        val detalles = api.listarDetallesDisponibles(menu.idMenu)
+        val detalles = api.listarDetallesDisponibles(
+            menu.idMenu
+        )
 
         _menuDelDia.value = detalles.map {
             convertirDetalle(it)
@@ -116,14 +138,20 @@ object MenuRepository {
     ): MenuDiarioResponseDto? {
 
         return try {
+
             api.buscarMenuPorFecha(fecha)
+
         } catch (e: HttpException) {
+
             if (e.code() == 404) null else throw e
         }
     }
 
     // Crea un menú en estado borrador.
-    suspend fun crearMenu(fecha: String): MenuDiarioResponseDto {
+    suspend fun crearMenu(
+        fecha: String
+    ): MenuDiarioResponseDto {
+
         return api.crearMenu(
             MenuDiarioRequestDto(
                 fechaMenu = fecha
@@ -145,6 +173,7 @@ object MenuRepository {
         idPlato: Int,
         precio: Int
     ) {
+
         api.agregarDetalleMenu(
             MenuDetalleRequestDto(
                 idMenu = idMenu,
@@ -160,6 +189,7 @@ object MenuRepository {
         detalle: MenuDetalleResponseDto,
         precio: Int
     ) {
+
         api.actualizarDetalleMenu(
             detalle.idMenuDetalle,
             MenuDetalleRequestDto(
@@ -176,6 +206,7 @@ object MenuRepository {
         idMenuDetalle: Int,
         disponible: Boolean
     ) {
+
         api.cambiarDisponibilidadDetalle(
             idMenuDetalle,
             disponible
@@ -183,8 +214,13 @@ object MenuRepository {
     }
 
     // Retira un plato del menú diario.
-    suspend fun eliminarDetalleMenu(idMenuDetalle: Int) {
-        val respuesta = api.eliminarDetalleMenu(idMenuDetalle)
+    suspend fun eliminarDetalleMenu(
+        idMenuDetalle: Int
+    ) {
+
+        val respuesta = api.eliminarDetalleMenu(
+            idMenuDetalle
+        )
 
         if (!respuesta.isSuccessful) {
             throw HttpException(respuesta)
@@ -193,11 +229,13 @@ object MenuRepository {
 
     // Publica el menú para que los clientes puedan consultarlo.
     suspend fun publicarMenu(idMenu: Int) {
+
         api.publicarMenu(idMenu)
     }
 
     // Cierra el menú e impide nuevos pedidos para la jornada.
     suspend fun cerrarMenu(idMenu: Int) {
+
         api.cerrarMenu(idMenu)
     }
 
@@ -211,16 +249,20 @@ object MenuRepository {
     ): PlatoRequestDto {
 
         val categoria = when (plato.categoria.uppercase()) {
+
             "GUISO" -> "FONDO"
+
             "ACOMPANAMIENTO" -> "ACOMPAÑAMIENTO"
+
             else -> plato.categoria.uppercase()
         }
 
         val categoriaRemota = api.listarCategoriasActivas()
             .firstOrNull {
                 it.codigoCategoria == categoria
-            }
-            ?: throw IllegalArgumentException("Categoría no válida")
+            } ?: throw IllegalArgumentException(
+            "Categoría no válida"
+        )
 
         return PlatoRequestDto(
             idCategoria = categoriaRemota.idCategoria,

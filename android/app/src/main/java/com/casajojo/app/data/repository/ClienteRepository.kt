@@ -1,12 +1,13 @@
 package com.casajojo.app.data.repository
 
+import com.casajojo.app.data.remote.PedidoApiService
 import com.casajojo.app.data.remote.RetrofitClient
 import com.casajojo.app.data.remote.dto.ClienteRequestDto
 import com.casajojo.app.data.remote.dto.ClienteResponseDto
 
-object ClienteRepository {
-
-    private val api = RetrofitClient.pedidoApi
+class ClienteRepository(
+    private val api: PedidoApiService = RetrofitClient.pedidoApi
+) {
 
     // Recupera un cliente existente o registra uno nuevo.
     suspend fun ingresarCliente(

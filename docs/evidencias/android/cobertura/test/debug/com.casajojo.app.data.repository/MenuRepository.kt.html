@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MenuRepository.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.data.repository</a> &gt; <span class="el_source">MenuRepository.kt</span></div><h1>MenuRepository.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.data.repository
+
+import com.casajojo.app.data.remote.MenuApiService
+import com.casajojo.app.data.remote.RetrofitClient
+import com.casajojo.app.data.remote.dto.PlatoRequestDto
+import com.casajojo.app.data.remote.dto.PlatoResponseDto
+import com.casajojo.app.data.remote.dto.MenuDetalleRequestDto
+import com.casajojo.app.data.remote.dto.MenuDetalleResponseDto
+import com.casajojo.app.data.remote.dto.MenuDiarioRequestDto
+import com.casajojo.app.data.remote.dto.MenuDiarioResponseDto
+import com.casajojo.app.model.Plato
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import retrofit2.HttpException
+
+<span class="pc" id="L17">class MenuRepository(</span>
+<span class="pc" id="L18">    private val api: MenuApiService = RetrofitClient.menuApi</span>
+<span class="nc" id="L19">) {</span>
+
+    // Instancia compartida para las pantallas de la aplicación.
+    companion object {
+<span class="pc" id="L23">        val instancia: MenuRepository by lazy {</span>
+<span class="nc" id="L24">            MenuRepository()</span>
+        }
+    }
+
+    // Catálogo utilizado por el administrador.
+<span class="fc" id="L29">    private val _platos = MutableStateFlow&lt;List&lt;Plato&gt;&gt;(emptyList())</span>
+<span class="fc" id="L30">    val platos: StateFlow&lt;List&lt;Plato&gt;&gt; = _platos.asStateFlow()</span>
+
+    // Platos disponibles para el cliente.
+<span class="fc" id="L33">    private val _menuDelDia = MutableStateFlow&lt;List&lt;Plato&gt;&gt;(emptyList())</span>
+<span class="fc" id="L34">    val menuDelDia: StateFlow&lt;List&lt;Plato&gt;&gt; = _menuDelDia.asStateFlow()</span>
+
+    // Información del menú publicado.
+    private val _menuPublicado =
+<span class="fc" id="L38">        MutableStateFlow&lt;MenuDiarioResponseDto?&gt;(null)</span>
+
+<span class="fc" id="L40">    val menuPublicado = _menuPublicado.asStateFlow()</span>
+
+    // ==================================================
+    // ADMINISTRACIÓN DEL CATÁLOGO
+    // ==================================================
+
+    // Recupera el catálogo desde el backend.
+<span class="fc" id="L47">    suspend fun cargarPlatos() {</span>
+
+<span class="fc" id="L49">        _platos.value = api.listarPlatos()</span>
+<span class="fc" id="L50">            .map { convertirPlato(it) }</span>
+<span class="fc" id="L51">    }</span>
+
+    // Registra un plato en la base de datos.
+    suspend fun agregarPlato(plato: Plato) {
+
+<span class="fc" id="L56">        api.crearPlato(crearSolicitud(plato))</span>
+
+<span class="fc" id="L58">        cargarPlatos()</span>
+<span class="fc" id="L59">    }</span>
+
+    // Actualiza un plato existente.
+<span class="fc" id="L62">    suspend fun editarPlato(plato: Plato) {</span>
+
+<span class="fc" id="L64">        api.actualizarPlato(</span>
+<span class="fc" id="L65">            plato.id,</span>
+<span class="fc" id="L66">            crearSolicitud(plato)</span>
+        )
+
+<span class="fc" id="L69">        cargarPlatos()</span>
+<span class="fc" id="L70">    }</span>
+
+    // Elimina lógicamente un plato.
+<span class="fc" id="L73">    suspend fun eliminarPlato(id: Int) {</span>
+
+<span class="fc" id="L75">        val respuesta = api.eliminarPlato(id)</span>
+
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (!respuesta.isSuccessful) {</span>
+<span class="fc" id="L78">            throw HttpException(respuesta)</span>
+        }
+
+<span class="fc" id="L81">        cargarPlatos()</span>
+<span class="fc" id="L82">    }</span>
+
+    // Cambia la disponibilidad de un plato del catálogo.
+    suspend fun toggleDisponibilidad(id: Int) {
+
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        val plato = _platos.value.firstOrNull {</span>
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">            it.id == id</span>
+<span class="fc" id="L89">        } ?: throw IllegalArgumentException(&quot;Plato no encontrado&quot;)</span>
+
+<span class="fc" id="L91">        api.cambiarDisponibilidadPlato(</span>
+<span class="fc" id="L92">            id,</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">            !plato.disponible</span>
+        )
+
+<span class="fc" id="L96">        cargarPlatos()</span>
+<span class="fc" id="L97">    }</span>
+
+    // ==================================================
+    // CONSULTA DEL MENÚ PARA EL CLIENTE
+    // ==================================================
+
+    // Recupera el menú publicado para una fecha.
+<span class="fc" id="L104">    suspend fun cargarMenuDelDia(fecha: String) {</span>
+
+<span class="fc" id="L106">        _menuPublicado.value = null</span>
+<span class="fc" id="L107">        _menuDelDia.value = emptyList()</span>
+
+<span class="fc" id="L109">        val menu = try {</span>
+
+<span class="fc" id="L111">            api.obtenerMenuPublicado(fecha)</span>
+
+<span class="fc" id="L113">        } catch (e: HttpException) {</span>
+
+<span class="fc bfc" id="L115" title="All 2 branches covered.">            if (e.code() == 404) return</span>
+
+<span class="fc" id="L117">            throw e</span>
+        }
+
+<span class="fc" id="L120">        val detalles = api.listarDetallesDisponibles(</span>
+<span class="fc" id="L121">            menu.idMenu</span>
+        )
+
+<span class="fc" id="L124">        _menuDelDia.value = detalles.map {</span>
+<span class="fc" id="L125">            convertirDetalle(it)</span>
+        }
+
+<span class="fc" id="L128">        _menuPublicado.value = menu</span>
+<span class="fc" id="L129">    }</span>
+
+    // ==================================================
+    // ADMINISTRACIÓN DEL MENÚ DIARIO
+    // ==================================================
+
+    // Busca el menú de una jornada, sin importar su estado.
+    suspend fun buscarMenuPorFecha(
+        fecha: String
+    ): MenuDiarioResponseDto? {
+
+<span class="fc" id="L140">        return try {</span>
+
+<span class="fc" id="L142">            api.buscarMenuPorFecha(fecha)</span>
+
+<span class="fc" id="L144">        } catch (e: HttpException) {</span>
+
+<span class="fc bfc" id="L146" title="All 2 branches covered.">            if (e.code() == 404) null else throw e</span>
+        }
+    }
+
+    // Crea un menú en estado borrador.
+    suspend fun crearMenu(
+        fecha: String
+    ): MenuDiarioResponseDto {
+
+<span class="fc" id="L155">        return api.crearMenu(</span>
+<span class="fc" id="L156">            MenuDiarioRequestDto(</span>
+<span class="fc" id="L157">                fechaMenu = fecha</span>
+            )
+        )
+    }
+
+    // Recupera todos los platos asociados al menú.
+    suspend fun listarDetallesMenu(
+        idMenu: Int
+    ): List&lt;MenuDetalleResponseDto&gt; {
+
+<span class="fc" id="L167">        return api.listarDetallesMenu(idMenu)</span>
+    }
+
+    // Incorpora un plato del catálogo al menú diario.
+    suspend fun agregarDetalleMenu(
+        idMenu: Int,
+        idPlato: Int,
+        precio: Int
+    ) {
+
+<span class="fc" id="L177">        api.agregarDetalleMenu(</span>
+<span class="fc" id="L178">            MenuDetalleRequestDto(</span>
+<span class="fc" id="L179">                idMenu = idMenu,</span>
+<span class="fc" id="L180">                idPlato = idPlato,</span>
+<span class="fc" id="L181">                precioMenu = precio,</span>
+<span class="fc" id="L182">                disponible = true</span>
+            )
+        )
+<span class="fc" id="L185">    }</span>
+
+    // Actualiza el precio de un plato dentro del menú.
+    suspend fun editarDetalleMenu(
+        detalle: MenuDetalleResponseDto,
+        precio: Int
+    ) {
+
+<span class="fc" id="L193">        api.actualizarDetalleMenu(</span>
+<span class="fc" id="L194">            detalle.idMenuDetalle,</span>
+<span class="fc" id="L195">            MenuDetalleRequestDto(</span>
+<span class="fc" id="L196">                idMenu = detalle.idMenu,</span>
+<span class="fc" id="L197">                idPlato = detalle.idPlato,</span>
+<span class="fc" id="L198">                precioMenu = precio,</span>
+<span class="fc" id="L199">                disponible = detalle.disponible</span>
+            )
+        )
+<span class="fc" id="L202">    }</span>
+
+    // Cambia la disponibilidad de un plato dentro del menú.
+    suspend fun cambiarDisponibilidadDetalle(
+        idMenuDetalle: Int,
+        disponible: Boolean
+    ) {
+
+<span class="fc" id="L210">        api.cambiarDisponibilidadDetalle(</span>
+<span class="fc" id="L211">            idMenuDetalle,</span>
+<span class="fc" id="L212">            disponible</span>
+        )
+<span class="fc" id="L214">    }</span>
+
+    // Retira un plato del menú diario.
+<span class="fc" id="L217">    suspend fun eliminarDetalleMenu(</span>
+        idMenuDetalle: Int
+    ) {
+
+<span class="fc" id="L221">        val respuesta = api.eliminarDetalleMenu(</span>
+<span class="fc" id="L222">            idMenuDetalle</span>
+        )
+
+<span class="fc bfc" id="L225" title="All 2 branches covered.">        if (!respuesta.isSuccessful) {</span>
+<span class="fc" id="L226">            throw HttpException(respuesta)</span>
+        }
+<span class="fc" id="L228">    }</span>
+
+    // Publica el menú para que los clientes puedan consultarlo.
+    suspend fun publicarMenu(idMenu: Int) {
+
+<span class="fc" id="L233">        api.publicarMenu(idMenu)</span>
+<span class="fc" id="L234">    }</span>
+
+    // Cierra el menú e impide nuevos pedidos para la jornada.
+    suspend fun cerrarMenu(idMenu: Int) {
+
+<span class="fc" id="L239">        api.cerrarMenu(idMenu)</span>
+<span class="fc" id="L240">    }</span>
+
+    // ==================================================
+    // CONVERSIÓN DE MODELOS Y DTO
+    // ==================================================
+
+    // Construye la solicitud utilizando la categoría real.
+<span class="fc" id="L247">    private suspend fun crearSolicitud(</span>
+        plato: Plato
+    ): PlatoRequestDto {
+
+<span class="fc" id="L251">        val categoria = when (plato.categoria.uppercase()) {</span>
+
+<span class="fc bfc" id="L253" title="All 2 branches covered.">            &quot;GUISO&quot; -&gt; &quot;FONDO&quot;</span>
+
+<span class="fc bfc" id="L255" title="All 2 branches covered.">            &quot;ACOMPANAMIENTO&quot; -&gt; &quot;ACOMPAÑAMIENTO&quot;</span>
+
+<span class="fc" id="L257">            else -&gt; plato.categoria.uppercase()</span>
+        }
+
+<span class="fc bfc" id="L260" title="All 2 branches covered.">        val categoriaRemota = api.listarCategoriasActivas()</span>
+<span class="fc" id="L261">            .firstOrNull {</span>
+<span class="fc" id="L262">                it.codigoCategoria == categoria</span>
+<span class="fc" id="L263">            } ?: throw IllegalArgumentException(</span>
+<span class="fc" id="L264">            &quot;Categoría no válida&quot;</span>
+        )
+
+<span class="fc" id="L267">        return PlatoRequestDto(</span>
+<span class="fc" id="L268">            idCategoria = categoriaRemota.idCategoria,</span>
+<span class="fc" id="L269">            nombrePlato = plato.nombre,</span>
+<span class="fc" id="L270">            descripcion = plato.descripcion,</span>
+<span class="fc" id="L271">            precioPlato = plato.precio,</span>
+<span class="fc" id="L272">            disponible = plato.disponible</span>
+        )
+    }
+
+    // Convierte un plato del catálogo al modelo Android.
+    private fun convertirPlato(
+        dto: PlatoResponseDto
+    ): Plato {
+
+<span class="fc" id="L281">        return Plato(</span>
+<span class="fc" id="L282">            id = dto.idPlato,</span>
+<span class="fc" id="L283">            nombre = dto.nombrePlato,</span>
+<span class="fc" id="L284">            descripcion = dto.descripcion,</span>
+<span class="fc" id="L285">            precio = dto.precioPlato,</span>
+<span class="fc" id="L286">            categoria = dto.codigoCategoria,</span>
+<span class="fc" id="L287">            disponible = dto.disponible</span>
+        )
+    }
+
+    // Convierte un detalle del menú al modelo Android.
+    private fun convertirDetalle(
+        dto: MenuDetalleResponseDto
+    ): Plato {
+
+<span class="fc" id="L296">        return Plato(</span>
+<span class="fc" id="L297">            id = dto.idPlato,</span>
+<span class="fc" id="L298">            nombre = dto.nombrePlato,</span>
+<span class="fc" id="L299">            descripcion = dto.descripcion,</span>
+<span class="fc" id="L300">            precio = dto.precioMenu,</span>
+<span class="fc" id="L301">            categoria = dto.codigoCategoria,</span>
+<span class="fc" id="L302">            disponible = dto.disponible,</span>
+<span class="fc" id="L303">            idMenuDetalle = dto.idMenuDetalle,</span>
+<span class="fc" id="L304">            idMenu = dto.idMenu</span>
+        )
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>
