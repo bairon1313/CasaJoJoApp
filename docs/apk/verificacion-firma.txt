@@ -1,0 +1,17 @@
+﻿Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: C=CL, ST=Valparaiso, L=Quilpue, O=Duoc UC, OU=Ingenieria en Informatica, CN=Bairon Valencia
+Signer #1 certificate SHA-256 digest: 7f5930720c4939991f9ab05dd40779e812cd4cba23e53dc96274ea13710545c0
+Signer #1 certificate SHA-1 digest: 1e0bca599b6e08aabf99e3e48123af00d7a79996
+Signer #1 certificate MD5 digest: bcd02dd5bf7d5034d91318b3c11be946
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: fa7eca666fabe2a5db1aac3ee2419ebfa77c7312a5ec265bd4ffb58f485493bf
+Signer #1 public key SHA-1 digest: e5f7d52245c491e7290b529fe853cfc6064c9d45
+Signer #1 public key MD5 digest: c43e9e995efd63812c05cf7bc6250084
