@@ -1,95 +1,142 @@
 package com.casajojo.app.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.casajojo.app.ui.screens.admin.AdminScreen
 import com.casajojo.app.ui.screens.auth.LoginScreen
-import com.casajojo.app.ui.screens.caja.CajaScreen // <-- Importación corregida a .caja.CajaScreen
+import com.casajojo.app.ui.screens.caja.CajaScreen
 import com.casajojo.app.ui.screens.cliente.CarritoScreen
 import com.casajojo.app.ui.screens.cliente.HomeScreen
 import com.casajojo.app.viewmodel.ClienteMenuViewModel
 import com.casajojo.app.viewmodel.ClienteViewModel
-import java.net.URLDecoder
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 
 @Composable
 fun AppNavigation() {
+
     val navController = rememberNavController()
 
-    // Instancias compartidas para sincronizar comanda entre cliente y carrito
+    // ViewModels compartidos entre las pantallas del cliente.
     val clienteViewModel: ClienteViewModel = viewModel()
     val clienteMenuViewModel: ClienteMenuViewModel = viewModel()
+
+    val clienteIdentificado by
+    clienteViewModel.clienteIdentificado.collectAsState()
 
     NavHost(
         navController = navController,
         startDestination = "login"
     ) {
-        // RUTA 1: LOGIN
+
+        // RUTA 1: INGRESO
         composable("login") {
+
             LoginScreen(
-                onNavigateToCliente = { nombre, telefono ->
-                    val nombreEncoded = URLEncoder.encode(nombre, StandardCharsets.UTF_8.toString())
-                    navController.navigate("home_cliente/$nombreEncoded/$telefono")
+                clienteViewModel = clienteViewModel,
+
+                onNavigateToCliente = { _, _, _ ->
+
+                    // Limpia la comanda anterior.
+                    clienteMenuViewModel.vaciarCarrito()
+
+                    // Recupera el menú publicado.
+                    clienteMenuViewModel.cargarMenu()
+
+                    navController.navigate("home_cliente") {
+                        launchSingleTop = true
+                    }
                 },
+
                 onNavigateToCaja = {
                     navController.navigate("caja")
                 },
+
                 onNavigateToAdmin = {
                     navController.navigate("admin")
                 }
             )
         }
 
-        // RUTA 2: MENÚ DEL CLIENTE (HOME)
-        composable(
-            route = "home_cliente/{nombre}/{telefono}",
-            arguments = listOf(
-                navArgument("nombre") { type = NavType.StringType },
-                navArgument("telefono") { type = NavType.StringType }
-            )
-        ) { backStackEntry ->
-            val nombreRaw = backStackEntry.arguments?.getString("nombre") ?: ""
-            val nombreDecoded = URLDecoder.decode(nombreRaw, StandardCharsets.UTF_8.toString())
-            val telefono = backStackEntry.arguments?.getString("telefono") ?: ""
+        // RUTA 2: MENÚ DEL CLIENTE
+        composable("home_cliente") {
 
-            clienteViewModel.onNombreChange(nombreDecoded)
-            clienteViewModel.onTelefonoChange(telefono)
+            val cliente = clienteIdentificado
 
-            HomeScreen(
-                nombreCliente = nombreDecoded,
-                telefonoCliente = telefono,
-                onVerCarritoClick = {
-                    navController.navigate("carrito")
-                },
-                menuViewModel = clienteMenuViewModel
-            )
+            if (cliente != null) {
+
+                HomeScreen(
+                    nombreCliente = cliente.nombre,
+                    telefonoCliente = cliente.telefono,
+
+                    onVerCarritoClick = {
+                        navController.navigate("carrito")
+                    },
+
+                    menuViewModel = clienteMenuViewModel
+                )
+
+            } else {
+
+                // Regresa al ingreso si no existe un cliente identificado.
+                LaunchedEffect(Unit) {
+                    navController.navigate("login") {
+                        popUpTo("login") {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                }
+            }
         }
 
         // RUTA 3: CARRITO DE COMPRA
         composable("carrito") {
-            CarritoScreen(
-                clienteViewModel = clienteViewModel,
-                menuViewModel = clienteMenuViewModel,
-                onVolverClick = { navController.popBackStack() }
-            )
+
+            if (clienteIdentificado != null) {
+
+                CarritoScreen(
+                    clienteViewModel = clienteViewModel,
+                    menuViewModel = clienteMenuViewModel,
+
+                    onVolverClick = {
+                        navController.popBackStack()
+                    }
+                )
+
+            } else {
+
+                LaunchedEffect(Unit) {
+                    navController.navigate("login") {
+                        popUpTo("login") {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                }
+            }
         }
 
         // RUTA 4: OPERADOR DE CAJA
         composable("caja") {
+
             CajaScreen(
-                onVolverClick = { navController.popBackStack() }
+                onVolverClick = {
+                    navController.popBackStack()
+                }
             )
         }
 
         // RUTA 5: ADMINISTRADOR
         composable("admin") {
-            AdminScreen(viewModel = viewModel())
+
+            AdminScreen(
+                viewModel = viewModel()
+            )
         }
     }
 }

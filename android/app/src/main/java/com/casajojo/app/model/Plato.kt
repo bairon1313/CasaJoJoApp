@@ -6,5 +6,9 @@ data class Plato(
     val descripcion: String = "",       // Ajuste 2: Valor por defecto texto vacío
     val precio: Int,
     val categoria: String,             // FONDO, ACOMPAÑAMIENTO, ENSALADA, POSTRE, BEBIDA
-    val disponible: Boolean = true
+    val disponible: Boolean = true,
+
+    // Identificadores asociados al menú diario.
+    val idMenuDetalle: Int? = null,
+    val idMenu: Int? = null
 )

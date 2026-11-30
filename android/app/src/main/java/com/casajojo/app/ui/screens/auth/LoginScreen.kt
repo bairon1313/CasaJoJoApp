@@ -12,7 +12,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,8 +40,25 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +75,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.casajojo.app.R
 import com.casajojo.app.model.ClienteUiState
-import com.casajojo.app.ui.theme.*
+import com.casajojo.app.ui.theme.DarkBackground
+import com.casajojo.app.ui.theme.DarkSurface
+import com.casajojo.app.ui.theme.ErrorRed
+import com.casajojo.app.ui.theme.TextMuted
+import com.casajojo.app.ui.theme.TextWhite
+import com.casajojo.app.ui.theme.YellowLogo
 import com.casajojo.app.viewmodel.ClienteViewModel
 
 enum class PerfilAcceso {
@@ -55,21 +90,29 @@ enum class PerfilAcceso {
 @Composable
 fun LoginScreen(
     clienteViewModel: ClienteViewModel = viewModel(),
-    onNavigateToCliente: (nombre: String, telefono: String) -> Unit,
+    onNavigateToCliente: (
+        nombre: String,
+        telefono: String,
+        idCliente: Int
+    ) -> Unit,
     onNavigateToCaja: () -> Unit,
     onNavigateToAdmin: () -> Unit
 ) {
     var showMenuLateral by remember { mutableStateOf(false) }
-    var perfilSeleccionado by remember { mutableStateOf(PerfilAcceso.CLIENTE) }
-    val estadoCliente by clienteViewModel.estado.collectAsState()
+    var perfilSeleccionado by remember {
+        mutableStateOf(PerfilAcceso.CLIENTE)
+    }
 
-    // CONTENEDOR RAIZ
+    val estadoCliente by clienteViewModel.estado.collectAsState()
+    val cargando by clienteViewModel.cargando.collectAsState()
+    val error by clienteViewModel.error.collectAsState()
+
+    // CONTENEDOR PRINCIPAL
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBackground)
     ) {
-        // 1. CONTENIDO PRINCIPAL DE LA PANTALLA
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -79,20 +122,26 @@ fun LoginScreen(
                 .padding(horizontal = 24.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // --- BARRA SUPERIOR (TOP BAR) ---
+
+            // BARRA SUPERIOR
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.End
             ) {
                 IconButton(
                     onClick = { showMenuLateral = true },
+                    enabled = !cargando,
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(DarkSurface)
-                        .border(1.dp, TextMuted.copy(alpha = 0.25f), CircleShape)
+                        .border(
+                            1.dp,
+                            TextMuted.copy(alpha = 0.25f),
+                            CircleShape
+                        )
                 ) {
                     Icon(
                         imageVector = Icons.Default.Menu,
@@ -105,13 +154,17 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // --- LOGO CIRCULAR ---
+            // LOGO
             Box(
                 modifier = Modifier
                     .size(136.dp)
                     .clip(CircleShape)
                     .background(Color.Black)
-                    .border(2.dp, YellowLogo.copy(alpha = 0.25f), CircleShape),
+                    .border(
+                        2.dp,
+                        YellowLogo.copy(alpha = 0.25f),
+                        CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -128,7 +181,9 @@ fun LoginScreen(
 
             Text(
                 text = "Bienvenido a\nLa Casa Jo-Jo",
-                style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 32.sp),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    lineHeight = 32.sp
+                ),
                 color = YellowLogo,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center
@@ -136,24 +191,37 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // --- CONTENEDOR CENTRAL DINÁMICO ---
+            // CONTENIDO SEGÚN EL PERFIL SELECCIONADO
             AnimatedContent(
                 targetState = perfilSeleccionado,
                 label = "TransicionPerfilAcceso"
             ) { perfilActual ->
+
                 when (perfilActual) {
+
                     PerfilAcceso.CLIENTE -> {
                         TarjetaIngresoCliente(
                             estadoCliente = estadoCliente,
-                            onNombreChange = { clienteViewModel.onNombreChange(it) },
-                            onTelefonoChange = { clienteViewModel.onTelefonoChange(it) },
-                            onEsPerfilEmpresaChange = { clienteViewModel.onEsPerfilEmpresaChange(it) },
-                            onNombreEmpresaChange = { clienteViewModel.onNombreEmpresaChange(it) },
+                            onNombreChange = {
+                                clienteViewModel.onNombreChange(it)
+                                clienteViewModel.limpiarError()
+                            },
+                            onTelefonoChange = {
+                                clienteViewModel.onTelefonoChange(it)
+                                clienteViewModel.limpiarError()
+                            },
+                            cargando = cargando,
+                            error = error,
                             onIngresarClick = {
-                                if (clienteViewModel.validarFormulario()) {
+
+                                // Identifica al cliente mediante el backend.
+                                clienteViewModel.ingresarCliente { cliente ->
+
+                                    // Navega únicamente si la solicitud fue exitosa.
                                     onNavigateToCliente(
-                                        estadoCliente.nombre.trim(),
-                                        estadoCliente.telefono.trim()
+                                        cliente.nombre,
+                                        cliente.telefono,
+                                        cliente.idCliente
                                     )
                                 }
                             }
@@ -166,7 +234,9 @@ fun LoginScreen(
                             subtitulo = "Acceso directo a la recepción y gestión de comandas.",
                             textoBoton = "Ingresar a Caja",
                             onIngresarClick = onNavigateToCaja,
-                            onVolverClienteClick = { perfilSeleccionado = PerfilAcceso.CLIENTE }
+                            onVolverClienteClick = {
+                                perfilSeleccionado = PerfilAcceso.CLIENTE
+                            }
                         )
                     }
 
@@ -176,7 +246,9 @@ fun LoginScreen(
                             subtitulo = "Acceso directo a la administración de minuta y precios.",
                             textoBoton = "Ingresar a Admin",
                             onIngresarClick = onNavigateToAdmin,
-                            onVolverClienteClick = { perfilSeleccionado = PerfilAcceso.CLIENTE }
+                            onVolverClienteClick = {
+                                perfilSeleccionado = PerfilAcceso.CLIENTE
+                            }
                         )
                     }
                 }
@@ -185,7 +257,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(20.dp))
         }
 
-        // 2. FONDO OSCURECIDO (SCRIM)
+        // FONDO OSCURECIDO DEL MENÚ LATERAL
         AnimatedVisibility(
             visible = showMenuLateral,
             enter = fadeIn(),
@@ -196,7 +268,9 @@ fun LoginScreen(
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.68f))
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = remember {
+                            MutableInteractionSource()
+                        },
                         indication = null
                     ) {
                         showMenuLateral = false
@@ -204,11 +278,15 @@ fun LoginScreen(
             )
         }
 
-        // 3. MENÚ LATERAL DERECHO (DRAWER)
+        // MENÚ LATERAL DERECHO
         AnimatedVisibility(
             visible = showMenuLateral,
-            enter = slideInHorizontally(initialOffsetX = { fullWidth -> fullWidth }),
-            exit = slideOutHorizontally(targetOffsetX = { fullWidth -> fullWidth }),
+            enter = slideInHorizontally(
+                initialOffsetX = { fullWidth -> fullWidth }
+            ),
+            exit = slideOutHorizontally(
+                targetOffsetX = { fullWidth -> fullWidth }
+            ),
             modifier = Modifier.align(Alignment.CenterEnd)
         ) {
             Surface(
@@ -216,20 +294,30 @@ fun LoginScreen(
                     .fillMaxHeight()
                     .fillMaxWidth(0.75f),
                 color = Color(0xFF181818),
-                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
+                shape = RoundedCornerShape(
+                    topStart = 28.dp,
+                    bottomStart = 28.dp
+                ),
                 tonalElevation = 12.dp,
-                border = BorderStroke(1.dp, TextMuted.copy(alpha = 0.15f))
+                border = BorderStroke(
+                    1.dp,
+                    TextMuted.copy(alpha = 0.15f)
+                )
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
                         .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 20.dp),
+                        .padding(
+                            horizontal = 20.dp,
+                            vertical = 20.dp
+                        ),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        // Encabezado con Botón Cerrar (✕)
+
+                        // ENCABEZADO DEL MENÚ
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -243,7 +331,9 @@ fun LoginScreen(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.5.sp
                                 )
+
                                 Spacer(modifier = Modifier.height(2.dp))
+
                                 Text(
                                     text = "Seleccionar Perfil",
                                     color = TextWhite,
@@ -271,7 +361,7 @@ fun LoginScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Elige el tipo de cuenta para acceder a las funciones del sistema.",
+                            text = "Elige el perfil para acceder a las funciones del sistema.",
                             color = TextMuted,
                             fontSize = 13.sp,
                             lineHeight = 17.sp
@@ -279,41 +369,52 @@ fun LoginScreen(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        // Opciones de Perfil
+                        // PERFIL CLIENTE
                         TarjetaOpcionPerfilDrawer(
                             titulo = "Cliente",
                             subtitulo = "Armar comanda y hora de retiro",
                             icono = Icons.Default.Person,
-                            seleccionado = perfilSeleccionado == PerfilAcceso.CLIENTE,
+                            seleccionado =
+                                perfilSeleccionado == PerfilAcceso.CLIENTE,
                             onClick = {
-                                perfilSeleccionado = PerfilAcceso.CLIENTE
-                                showMenuLateral = false
+                                if (!cargando) {
+                                    perfilSeleccionado = PerfilAcceso.CLIENTE
+                                    showMenuLateral = false
+                                }
                             }
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
 
+                        // PERFIL CAJA
                         TarjetaOpcionPerfilDrawer(
                             titulo = "Operador de Caja",
                             subtitulo = "Recepción y cambio de estados",
                             icono = Icons.Default.ShoppingCart,
-                            seleccionado = perfilSeleccionado == PerfilAcceso.CAJA,
+                            seleccionado =
+                                perfilSeleccionado == PerfilAcceso.CAJA,
                             onClick = {
-                                perfilSeleccionado = PerfilAcceso.CAJA
-                                showMenuLateral = false
+                                if (!cargando) {
+                                    perfilSeleccionado = PerfilAcceso.CAJA
+                                    showMenuLateral = false
+                                }
                             }
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
 
+                        // PERFIL ADMINISTRADOR
                         TarjetaOpcionPerfilDrawer(
                             titulo = "Administrador",
                             subtitulo = "Gestión de menú y precios",
                             icono = Icons.Default.Lock,
-                            seleccionado = perfilSeleccionado == PerfilAcceso.ADMIN,
+                            seleccionado =
+                                perfilSeleccionado == PerfilAcceso.ADMIN,
                             onClick = {
-                                perfilSeleccionado = PerfilAcceso.ADMIN
-                                showMenuLateral = false
+                                if (!cargando) {
+                                    perfilSeleccionado = PerfilAcceso.ADMIN
+                                    showMenuLateral = false
+                                }
                             }
                         )
                     }
@@ -323,22 +424,29 @@ fun LoginScreen(
     }
 }
 
-// TARJETA PRINCIPAL POR DEFECTO: INGRESO CLIENTE
+// TARJETA DE IDENTIFICACIÓN DEL CLIENTE
 @Composable
 private fun TarjetaIngresoCliente(
     estadoCliente: ClienteUiState,
     onNombreChange: (String) -> Unit,
     onTelefonoChange: (String) -> Unit,
-    onEsPerfilEmpresaChange: (Boolean) -> Unit,
-    onNombreEmpresaChange: (String) -> Unit,
+    cargando: Boolean,
+    error: String?,
     onIngresarClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        border = BorderStroke(1.dp, TextMuted.copy(alpha = 0.15f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = DarkSurface
+        ),
+        border = BorderStroke(
+            1.dp,
+            TextMuted.copy(alpha = 0.15f)
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 8.dp
+        )
     ) {
         Column(
             modifier = Modifier
@@ -356,7 +464,7 @@ private fun TarjetaIngresoCliente(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Campo 1: Nombre Completo
+            // CAMPO NOMBRE COMPLETO
             Text(
                 text = "Nombre Completo",
                 color = TextWhite,
@@ -369,12 +477,23 @@ private fun TarjetaIngresoCliente(
             OutlinedTextField(
                 value = estadoCliente.nombre,
                 onValueChange = onNombreChange,
-                placeholder = { Text("Juan Pérez", color = TextMuted, fontSize = 14.sp) },
+                enabled = !cargando,
+                placeholder = {
+                    Text(
+                        "Juan Pérez",
+                        color = TextMuted,
+                        fontSize = 14.sp
+                    )
+                },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
-                        tint = if (estadoCliente.errores.nombre != null) ErrorRed else TextMuted,
+                        tint = if (estadoCliente.errores.nombre != null) {
+                            ErrorRed
+                        } else {
+                            TextMuted
+                        },
                         modifier = Modifier.size(18.dp)
                     )
                 },
@@ -391,20 +510,25 @@ private fun TarjetaIngresoCliente(
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                textStyle = TextStyle(color = TextWhite, fontSize = 15.sp),
+                textStyle = TextStyle(
+                    color = TextWhite,
+                    fontSize = 15.sp
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = YellowLogo,
                     unfocusedBorderColor = TextMuted.copy(alpha = 0.3f),
-                    focusedContainerColor = DarkBackground.copy(alpha = 0.6f),
-                    unfocusedContainerColor = DarkBackground.copy(alpha = 0.6f),
+                    focusedContainerColor =
+                        DarkBackground.copy(alpha = 0.6f),
+                    unfocusedContainerColor =
+                        DarkBackground.copy(alpha = 0.6f),
                     errorBorderColor = ErrorRed
                 )
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Campo 2: Número Celular
+            // CAMPO NÚMERO CELULAR
             Text(
                 text = "Número Celular",
                 color = TextWhite,
@@ -416,17 +540,31 @@ private fun TarjetaIngresoCliente(
 
             OutlinedTextField(
                 value = estadoCliente.telefono,
+                enabled = !cargando,
                 onValueChange = { entrada ->
-                    if (entrada.all { it.isDigit() } && entrada.length <= 8) {
+                    if (
+                        entrada.all { it in '0'..'9' } &&
+                        entrada.length <= 8
+                    ) {
                         onTelefonoChange(entrada)
                     }
                 },
-                placeholder = { Text("12345678", color = TextMuted, fontSize = 14.sp) },
+                placeholder = {
+                    Text(
+                        "12345678",
+                        color = TextMuted,
+                        fontSize = 14.sp
+                    )
+                },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Phone,
                         contentDescription = null,
-                        tint = if (estadoCliente.errores.telefono != null) ErrorRed else TextMuted,
+                        tint = if (estadoCliente.errores.telefono != null) {
+                            ErrorRed
+                        } else {
+                            TextMuted
+                        },
                         modifier = Modifier.size(18.dp)
                     )
                 },
@@ -450,112 +588,92 @@ private fun TarjetaIngresoCliente(
                     }
                 },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Phone
+                ),
                 shape = RoundedCornerShape(12.dp),
-                textStyle = TextStyle(color = TextWhite, fontSize = 15.sp),
+                textStyle = TextStyle(
+                    color = TextWhite,
+                    fontSize = 15.sp
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = YellowLogo,
                     unfocusedBorderColor = TextMuted.copy(alpha = 0.3f),
-                    focusedContainerColor = DarkBackground.copy(alpha = 0.6f),
-                    unfocusedContainerColor = DarkBackground.copy(alpha = 0.6f),
+                    focusedContainerColor =
+                        DarkBackground.copy(alpha = 0.6f),
+                    unfocusedContainerColor =
+                        DarkBackground.copy(alpha = 0.6f),
                     errorBorderColor = ErrorRed
                 )
             )
 
-            // Opción Convenio / Perfil Empresa
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = estadoCliente.esPerfilEmpresa,
-                    onCheckedChange = onEsPerfilEmpresaChange,
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = YellowLogo,
-                        uncheckedColor = TextMuted
-                    )
-                )
+            // ERRORES DEL BACKEND
+            error?.let { mensaje ->
                 Text(
-                    text = "Cliente con Convenio / Perfil Empresa",
-                    color = TextMuted,
-                    fontSize = 12.sp
+                    text = mensaje,
+                    color = ErrorRed,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth()
                 )
-            }
 
-            AnimatedVisibility(visible = estadoCliente.esPerfilEmpresa) {
-                Column(modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
-                    Text(
-                        text = "Nombre de la Empresa",
-                        color = TextWhite,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = estadoCliente.nombreEmpresa,
-                        onValueChange = onNombreEmpresaChange,
-                        placeholder = {
-                            Text("Constructora Pacífico", color = TextMuted, fontSize = 14.sp)
-                        },
-                        isError = estadoCliente.errores.nombreEmpresa != null,
-                        supportingText = {
-                            estadoCliente.errores.nombreEmpresa?.let { mensaje ->
-                                Text(
-                                    text = mensaje,
-                                    color = ErrorRed,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        textStyle = TextStyle(color = TextWhite, fontSize = 15.sp),
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = YellowLogo,
-                            unfocusedBorderColor = TextMuted.copy(alpha = 0.3f),
-                            focusedContainerColor = DarkBackground.copy(alpha = 0.6f),
-                            unfocusedContainerColor = DarkBackground.copy(alpha = 0.6f),
-                            errorBorderColor = ErrorRed
-                        )
-                    )
-                }
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Botón Naranja
+            // BOTÓN DE INGRESO
             Button(
                 onClick = onIngresarClick,
+                enabled = !cargando,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = YellowLogo)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = YellowLogo
+                )
             ) {
-                Text(
-                    text = "Ingresar",
-                    color = TextWhite,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    tint = TextWhite,
-                    modifier = Modifier.size(18.dp)
-                )
+                if (cargando) {
+
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = TextWhite,
+                        strokeWidth = 2.dp
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Text(
+                        text = "Ingresando...",
+                        color = TextWhite
+                    )
+
+                } else {
+
+                    Text(
+                        text = "Ingresar",
+                        color = TextWhite,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = TextWhite,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }
 }
 
-// TARJETA PARA ROLES SECUNDARIOS (CAJA Y ADMIN)
+// TARJETA DE ACCESO PARA CAJA Y ADMINISTRADOR
 @Composable
 private fun TarjetaIngresoSecundario(
     titulo: String,
@@ -567,9 +685,16 @@ private fun TarjetaIngresoSecundario(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        border = BorderStroke(1.dp, TextMuted.copy(alpha = 0.15f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = DarkSurface
+        ),
+        border = BorderStroke(
+            1.dp,
+            TextMuted.copy(alpha = 0.15f)
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 8.dp
+        )
     ) {
         Column(
             modifier = Modifier
@@ -603,7 +728,9 @@ private fun TarjetaIngresoSecundario(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = YellowLogo)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = YellowLogo
+                )
             ) {
                 Text(
                     text = textoBoton,
@@ -611,7 +738,9 @@ private fun TarjetaIngresoSecundario(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
+
                 Spacer(modifier = Modifier.width(10.dp))
+
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
@@ -630,7 +759,9 @@ private fun TarjetaIngresoSecundario(
                     tint = TextMuted,
                     modifier = Modifier.size(16.dp)
                 )
+
                 Spacer(modifier = Modifier.width(6.dp))
+
                 Text(
                     text = "Volver a Ingreso Cliente",
                     color = TextMuted,
@@ -641,7 +772,7 @@ private fun TarjetaIngresoSecundario(
     }
 }
 
-// TARJETA INDIVIDUAL DEL MENÚ LATERAL DERECHO (DRAWER)
+// TARJETA DE OPCIÓN DEL MENÚ LATERAL
 @Composable
 private fun TarjetaOpcionPerfilDrawer(
     titulo: String,
@@ -656,11 +787,19 @@ private fun TarjetaOpcionPerfilDrawer(
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (seleccionado) YellowLogo.copy(alpha = 0.14f) else DarkBackground.copy(alpha = 0.55f)
+            containerColor = if (seleccionado) {
+                YellowLogo.copy(alpha = 0.14f)
+            } else {
+                DarkBackground.copy(alpha = 0.55f)
+            }
         ),
         border = BorderStroke(
             width = if (seleccionado) 1.5.dp else 1.dp,
-            color = if (seleccionado) YellowLogo else YellowLogo.copy(alpha = 0.25f)
+            color = if (seleccionado) {
+                YellowLogo
+            } else {
+                YellowLogo.copy(alpha = 0.25f)
+            }
         )
     ) {
         Column(
@@ -679,6 +818,7 @@ private fun TarjetaOpcionPerfilDrawer(
                     tint = YellowLogo,
                     modifier = Modifier.size(22.dp)
                 )
+
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
@@ -686,14 +826,18 @@ private fun TarjetaOpcionPerfilDrawer(
                     modifier = Modifier.size(16.dp)
                 )
             }
+
             Spacer(modifier = Modifier.height(10.dp))
+
             Text(
                 text = titulo,
                 color = TextWhite,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
+
             Spacer(modifier = Modifier.height(2.dp))
+
             Text(
                 text = subtitulo,
                 color = TextMuted,

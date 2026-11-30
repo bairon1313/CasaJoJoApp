@@ -5,7 +5,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -15,7 +27,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,8 +61,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.casajojo.app.R
 import com.casajojo.app.model.OpcionMenu
 import com.casajojo.app.model.Plato
-import com.casajojo.app.ui.theme.*
+import com.casajojo.app.ui.theme.DarkBackground
+import com.casajojo.app.ui.theme.DarkSurface
+import com.casajojo.app.ui.theme.ErrorRed
+import com.casajojo.app.ui.theme.OrangePrimary
+import com.casajojo.app.ui.theme.TextMuted
+import com.casajojo.app.ui.theme.TextWhite
+import com.casajojo.app.ui.theme.YellowLogo
 import com.casajojo.app.viewmodel.ClienteMenuViewModel
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,16 +84,19 @@ fun HomeScreen(
 ) {
     val estado by menuViewModel.estado.collectAsState()
 
-    val cantidadItems = listOfNotNull(
-        estado.proteina,
-        estado.platoFondo1,
-        estado.platoFondo2,
-        estado.acompanamiento1,
-        estado.acompanamiento2,
-        estado.ensalada,
-        estado.postre,
-        estado.bebida
-    ).size
+    val fechaSeleccionada by menuViewModel.fechaSeleccionada.collectAsState()
+    val cargando by menuViewModel.cargando.collectAsState()
+    val error by menuViewModel.error.collectAsState()
+    val menuPublicado by menuViewModel.menuPublicado.collectAsState()
+
+    val hoy = LocalDate.now(ZoneId.of("America/Santiago"))
+    val manana = hoy.plusDays(1)
+    val formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+    val cantidadItems = menuViewModel.obtenerPlatosSeleccionados().size
+    val menuDisponible = !cargando && error == null &&
+            menuPublicado?.fechaMenu == fechaSeleccionada.toString()
+
 
     Scaffold(
         containerColor = DarkBackground,
@@ -125,6 +165,7 @@ fun HomeScreen(
 
                     Button(
                         onClick = onVerCarritoClick,
+                        enabled = menuDisponible && cantidadItems > 0,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = YellowLogo,
                             contentColor = DarkBackground
@@ -174,6 +215,95 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
+
+            // Selecciona la jornada del menú.
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Fecha de retiro",
+                            color = TextWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Hoy" to hoy, "Mañana" to manana)
+                                .forEach { (etiqueta, fecha) ->
+                                    FilterChip(
+                                        selected = fechaSeleccionada == fecha,
+                                        enabled = !cargando,
+                                        onClick = {
+                                            if (fechaSeleccionada != fecha) {
+                                                menuViewModel.cargarMenu(fecha)
+                                            }
+                                        },
+                                        label = { Text(etiqueta) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = YellowLogo,
+                                            selectedLabelColor = DarkBackground,
+                                            containerColor = DarkSurface,
+                                            labelColor = TextMuted
+                                        )
+                                    )
+                                }
+                        }
+                        Text(
+                            text = fechaSeleccionada.format(formatoFecha),
+                            color = YellowLogo,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = "Cambiar de fecha vacía el carrito.",
+                            color = TextMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+
+            // No muestra productos mientras se consulta otra jornada.
+            if (!menuDisponible) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (cargando) {
+                            CircularProgressIndicator(color = YellowLogo)
+                            Text("Cargando menú...", color = TextMuted)
+                        } else {
+                            Text(
+                                text = error ?: "No hay un menú publicado para esta fecha",
+                                color = if (error != null) ErrorRed else TextMuted,
+                                fontSize = 14.sp
+                            )
+                            TextButton(onClick = { menuViewModel.cargarMenu() }) {
+                                Text("Reintentar", color = YellowLogo)
+                            }
+                        }
+                    }
+                }
+                return@LazyColumn
+            }
+
+            if (estado.menuDelDia.isEmpty()) {
+                item {
+                    Text(
+                        text = "No hay platos disponibles para esta jornada.",
+                        color = TextMuted
+                    )
+                    TextButton(onClick = { menuViewModel.cargarMenu() }) {
+                        Text("Actualizar menú", color = YellowLogo)
+                    }
+                }
+                return@LazyColumn
             }
 
             // Modalidades de Menú
@@ -343,6 +473,7 @@ fun HomeScreen(
                     ) {
                         Checkbox(
                             checked = estado.porcionDobleEnsalada,
+                            enabled = estado.ensalada != null,
                             onCheckedChange = { menuViewModel.onPorcionDobleEnsaladaChange(it) },
                             colors = CheckboxDefaults.colors(checkedColor = YellowLogo)
                         )
