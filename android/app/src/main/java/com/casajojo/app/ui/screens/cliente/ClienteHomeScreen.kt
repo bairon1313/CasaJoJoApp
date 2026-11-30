@@ -72,6 +72,7 @@ import com.casajojo.app.viewmodel.ClienteMenuViewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import androidx.compose.runtime.remember
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,7 +94,9 @@ fun HomeScreen(
     val manana = hoy.plusDays(1)
     val formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-    val cantidadItems = menuViewModel.obtenerPlatosSeleccionados().size
+    val cantidadItems = remember(estado) {
+        menuViewModel.obtenerPlatosSeleccionados().size
+    }
     val menuDisponible = !cargando && error == null &&
             menuPublicado?.fechaMenu == fechaSeleccionada.toString()
 
