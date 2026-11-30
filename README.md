@@ -606,6 +606,8 @@ Desde la carpeta `android`:
 
 ## APK firmado
 
+![Evidencia del APK firmado y llave JKS](docs/apk/evidencia-apk-jks.png)
+
 | Característica | Valor |
 |---|---|
 | Aplicación | La Casa de JoJo |
