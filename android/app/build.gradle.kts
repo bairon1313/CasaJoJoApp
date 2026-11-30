@@ -3,6 +3,19 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Credenciales de firma obtenidas desde variables de entorno.
+val releaseStoreFile = providers.environmentVariable("JOJO_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("JOJO_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("JOJO_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("JOJO_KEY_PASSWORD").orNull
+
+val firmaConfigurada = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
 android {
 
     namespace = "com.casajojo.app"
@@ -25,6 +38,21 @@ android {
             "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Configuración segura de la firma Release.
+    signingConfigs {
+
+        if (firmaConfigurada) {
+
+            create("release") {
+
+                storeFile = file(requireNotNull(releaseStoreFile))
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
 
         debug {
@@ -33,6 +61,12 @@ android {
         }
 
         release {
+
+            // Aplica la firma si las credenciales están disponibles.
+            if (firmaConfigurada) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+
             optimization {
                 enable = false
             }
