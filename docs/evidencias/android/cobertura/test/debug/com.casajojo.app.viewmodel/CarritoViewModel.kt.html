@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CarritoViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.viewmodel</a> &gt; <span class="el_source">CarritoViewModel.kt</span></div><h1>CarritoViewModel.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.casajojo.app.data.remote.dto.ClienteResponseDto
+import com.casajojo.app.data.remote.dto.MenuDiarioResponseDto
+import com.casajojo.app.data.repository.PedidoRepository
+import com.casajojo.app.model.MenuUiState
+import com.casajojo.app.model.Pedido
+import com.casajojo.app.model.Plato
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+<span class="pc" id="L23">class CarritoViewModel(</span>
+<span class="fc" id="L24">    private val registrarPedido: suspend (Pedido) -&gt; Pedido =</span>
+<span class="nc" id="L25">        PedidoRepository.instancia::agregarPedido,</span>
+<span class="fc" id="L26">    private val reloj: Clock =</span>
+<span class="nc" id="L27">        Clock.system(ZoneId.of(&quot;America/Santiago&quot;))</span>
+<span class="pc" id="L28">) : ViewModel() {</span>
+
+<span class="fc" id="L30">    private val _cargando = MutableStateFlow(false)</span>
+<span class="fc" id="L31">    val cargando = _cargando.asStateFlow()</span>
+
+<span class="fc" id="L33">    private val _error = MutableStateFlow&lt;String?&gt;(null)</span>
+<span class="fc" id="L34">    val error = _error.asStateFlow()</span>
+
+<span class="fc" id="L36">    private val _pedidoConfirmado = MutableStateFlow&lt;Pedido?&gt;(null)</span>
+<span class="fc" id="L37">    val pedidoConfirmado = _pedidoConfirmado.asStateFlow()</span>
+
+    // Valida y registra el pedido en el backend.
+    fun confirmarPedido(
+        cliente: ClienteResponseDto?,
+        menu: MenuDiarioResponseDto?,
+        estadoMenu: MenuUiState,
+        platos: List&lt;Plato&gt;,
+        horaRetiro: String
+    ) {
+
+<span class="fc bfc" id="L48" title="All 4 branches covered.">        if (_cargando.value || _pedidoConfirmado.value != null) return</span>
+
+<span class="fc" id="L50">        _error.value = null</span>
+
+<span class="fc bfc" id="L52" title="All 6 branches covered.">        if (cliente == null || !cliente.activo || cliente.idCliente &lt;= 0) {</span>
+<span class="fc" id="L53">            _error.value = &quot;Debes identificarte nuevamente&quot;</span>
+<span class="fc" id="L54">            return</span>
+        }
+
+<span class="fc bfc" id="L57" title="All 4 branches covered.">        if (menu == null || menu.estado != &quot;PUBLICADO&quot;) {</span>
+<span class="fc" id="L58">            _error.value = &quot;No existe un menú publicado&quot;</span>
+<span class="fc" id="L59">            return</span>
+        }
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (platos.isEmpty()) {</span>
+<span class="fc" id="L63">            _error.value = &quot;El carrito está vacío&quot;</span>
+<span class="fc" id="L64">            return</span>
+        }
+
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (horaRetiro.isBlank()) {</span>
+<span class="fc" id="L68">            _error.value = &quot;Debes seleccionar una hora de retiro&quot;</span>
+<span class="fc" id="L69">            return</span>
+        }
+
+<span class="fc" id="L72">        val hora = try {</span>
+<span class="fc" id="L73">            LocalTime.parse(horaRetiro)</span>
+<span class="fc" id="L74">        } catch (e: Exception) {</span>
+<span class="fc" id="L75">            _error.value = &quot;La hora ingresada no es válida&quot;</span>
+<span class="fc" id="L76">            return</span>
+        }
+
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (hora !in LocalTime.of(9, 0)..LocalTime.of(15, 0)) {</span>
+<span class="fc" id="L80">            _error.value =</span>
+<span class="fc" id="L81">                &quot;La hora de retiro debe estar entre las 09:00 y las 15:00&quot;</span>
+<span class="fc" id="L82">            return</span>
+        }
+
+<span class="fc" id="L85">        val fecha = try {</span>
+<span class="fc" id="L86">            LocalDate.parse(menu.fechaMenu)</span>
+<span class="fc" id="L87">        } catch (e: Exception) {</span>
+<span class="fc" id="L88">            _error.value = &quot;La fecha del menú no es válida&quot;</span>
+<span class="fc" id="L89">            return</span>
+        }
+
+        // Impide registrar pedidos con una fecha u hora pasada.
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (!fecha.atTime(hora).isAfter(LocalDateTime.now(reloj))) {</span>
+<span class="fc" id="L94">            _error.value =</span>
+<span class="fc" id="L95">                &quot;La fecha y hora de retiro deben ser posteriores a la actual&quot;</span>
+<span class="fc" id="L96">            return</span>
+        }
+
+        // Verifica que los productos pertenezcan al menú publicado.
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (platos.any {</span>
+<span class="pc bpc" id="L101" title="1 of 4 branches missed.">                it.idMenu != menu.idMenu ||</span>
+<span class="fc bfc" id="L102" title="All 4 branches covered.">                        (it.idMenuDetalle ?: 0) &lt;= 0</span>
+            }) {
+
+<span class="fc" id="L105">            _error.value = &quot;Existen productos que no pertenecen al menú&quot;</span>
+<span class="fc" id="L106">            return</span>
+        }
+
+<span class="fc" id="L109">        val nuevoPedido = Pedido(</span>
+<span class="fc" id="L110">            nombreCliente = cliente.nombre,</span>
+<span class="fc" id="L111">            telefonoCliente = cliente.telefono,</span>
+<span class="fc" id="L112">            platosSeleccionados = platos,</span>
+<span class="fc" id="L113">            observaciones = estadoMenu.observacionesAlimentarias,</span>
+<span class="fc" id="L114">            horaRetiro = horaRetiro,</span>
+<span class="fc" id="L115">            idCliente = cliente.idCliente,</span>
+<span class="fc" id="L116">            idMenu = menu.idMenu,</span>
+<span class="fc" id="L117">            fechaMenu = menu.fechaMenu,</span>
+<span class="fc" id="L118">            tipoCombinacion = estadoMenu.tipoCombinacion.name,</span>
+<span class="fc" id="L119">            porcionDobleEnsalada = estadoMenu.porcionDobleEnsalada,</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">            precioTotal = platos.sumOf { it.precio.toLong() }</span>
+        )
+
+<span class="fc" id="L123">        _cargando.value = true</span>
+
+<span class="fc" id="L125">        viewModelScope.launch {</span>
+
+<span class="fc" id="L127">            try {</span>
+
+                // Solo confirma cuando el servidor responde correctamente.
+<span class="fc" id="L130">                _pedidoConfirmado.value = registrarPedido(nuevoPedido)</span>
+
+<span class="fc" id="L132">            } catch (e: CancellationException) {</span>
+
+<span class="fc" id="L134">                throw e</span>
+
+<span class="fc" id="L136">            } catch (e: HttpException) {</span>
+
+<span class="fc bfc" id="L138" title="All 5 branches covered.">                _error.value = when (e.code()) {</span>
+<span class="fc" id="L139">                    400 -&gt; &quot;Pedido inválido o productos no disponibles&quot;</span>
+<span class="fc" id="L140">                    404 -&gt; &quot;El cliente o menú no fue encontrado&quot;</span>
+<span class="fc" id="L141">                    409 -&gt; &quot;Existe un conflicto con el pedido&quot;</span>
+<span class="fc" id="L142">                    503 -&gt; &quot;Servicio temporalmente no disponible&quot;</span>
+<span class="fc" id="L143">                    else -&gt; &quot;Error del servidor: ${e.code()}&quot;</span>
+                }
+
+<span class="fc" id="L146">            } catch (e: IOException) {</span>
+
+<span class="fc" id="L148">                _error.value =</span>
+<span class="fc" id="L149">                    &quot;No se pudo confirmar la respuesta. Consulta con caja antes de reintentar.&quot;</span>
+
+<span class="fc" id="L151">            } catch (e: Exception) {</span>
+
+<span class="fc bfc" id="L153" title="All 2 branches covered.">                _error.value = e.message ?: &quot;Error al registrar el pedido&quot;</span>
+
+            } finally {
+
+<span class="fc" id="L157">                _cargando.value = false</span>
+            }
+<span class="fc" id="L159">        }</span>
+<span class="fc" id="L160">    }</span>
+
+    // Limpia el mensaje de error.
+    fun limpiarError() {
+<span class="fc" id="L164">        _error.value = null</span>
+<span class="fc" id="L165">    }</span>
+
+    // Limpia la confirmación para permitir un nuevo pedido.
+    fun limpiarConfirmacion() {
+<span class="fc" id="L169">        _pedidoConfirmado.value = null</span>
+<span class="fc" id="L170">        _error.value = null</span>
+<span class="fc" id="L171">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

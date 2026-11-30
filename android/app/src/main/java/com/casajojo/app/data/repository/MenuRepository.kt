@@ -1,133 +1,307 @@
 package com.casajojo.app.data.repository
 
+import com.casajojo.app.data.remote.MenuApiService
+import com.casajojo.app.data.remote.RetrofitClient
+import com.casajojo.app.data.remote.dto.PlatoRequestDto
+import com.casajojo.app.data.remote.dto.PlatoResponseDto
+import com.casajojo.app.data.remote.dto.MenuDetalleRequestDto
+import com.casajojo.app.data.remote.dto.MenuDetalleResponseDto
+import com.casajojo.app.data.remote.dto.MenuDiarioRequestDto
+import com.casajojo.app.data.remote.dto.MenuDiarioResponseDto
 import com.casajojo.app.model.Plato
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import retrofit2.HttpException
 
-object MenuRepository {
+class MenuRepository(
+    private val api: MenuApiService = RetrofitClient.menuApi
+) {
 
-    private val _platos = MutableStateFlow(
-        listOf(
-            // --- PROTEÍNAS (Carnes / Acompañables) ---
-            Plato(
-                id = 1,
-                nombre = "Carne Mechada",
-                descripcion = "Vacuno suave cocinado a fuego lento",
-                precio = 4000,
-                categoria = "PROTEINA",
-                disponible = true
-            ),
-            Plato(
-                id = 2,
-                nombre = "Pechuga a la Plancha",
-                descripcion = "Filete de pollo sazonado a las finas hierbas",
-                precio = 3500,
-                categoria = "PROTEINA",
-                disponible = true
-            ),
-            Plato(
-                id = 3,
-                nombre = "Chuleta de Cerdo",
-                descripcion = "Chuleta dorada a la plancha",
-                precio = 3800,
-                categoria = "PROTEINA",
-                disponible = true
-            ),
+    // Instancia compartida para las pantallas de la aplicación.
+    companion object {
+        val instancia: MenuRepository by lazy {
+            MenuRepository()
+        }
+    }
 
-            // --- PLATOS DE FONDO / GUISOS PREPARADOS ---
-            Plato(
-                id = 4,
-                nombre = "Pastel de Choclo",
-                descripcion = "Tradicional con pino de carne, pollo, huevo y aceituna",
-                precio = 4500,
-                categoria = "FONDO",
-                disponible = true
-            ),
-            Plato(
-                id = 5,
-                nombre = "Lasaña Bolognesa",
-                descripcion = "Capas de pasta casera con pino y salsa bechamel",
-                precio = 4200,
-                categoria = "FONDO",
-                disponible = true
-            ),
+    // Catálogo utilizado por el administrador.
+    private val _platos = MutableStateFlow<List<Plato>>(emptyList())
+    val platos: StateFlow<List<Plato>> = _platos.asStateFlow()
 
-            // --- ACOMPAÑAMIENTOS ---
-            Plato(
-                id = 6,
-                nombre = "Arroz Primavera",
-                descripcion = "Arroz graneado con pimentón y arvejas",
-                precio = 1500,
-                categoria = "ACOMPAÑAMIENTO",
-                disponible = true
-            ),
-            Plato(
-                id = 7,
-                nombre = "Puré de Papas Rústico",
-                descripcion = "Puré casero elaborado con mantequilla y leche",
-                precio = 1500,
-                categoria = "ACOMPAÑAMIENTO",
-                disponible = true
-            ),
-            Plato(
-                id = 8,
-                nombre = "Papas Fritas",
-                descripcion = "Porción de papas doradas y crujientes",
-                precio = 1800,
-                categoria = "ACOMPAÑAMIENTO",
-                disponible = true
-            ),
+    // Platos disponibles para el cliente.
+    private val _menuDelDia = MutableStateFlow<List<Plato>>(emptyList())
+    val menuDelDia: StateFlow<List<Plato>> = _menuDelDia.asStateFlow()
 
-            // --- ENSALADAS ---
-            Plato(
-                id = 9,
-                nombre = "Ensalada Chilena",
-                descripcion = "Tomates frescos con cebolla amortiguada y cilantro",
-                precio = 1200,
-                categoria = "ENSALADA",
-                disponible = true
-            ),
+    // Información del menú publicado.
+    private val _menuPublicado =
+        MutableStateFlow<MenuDiarioResponseDto?>(null)
 
-            // --- POSTRES ---
-            Plato(
-                id = 10,
-                nombre = "Leche Asada",
-                descripcion = "Postre tradicional al horno con caramelo",
-                precio = 1500,
-                categoria = "POSTRE",
-                disponible = true
-            ),
+    val menuPublicado = _menuPublicado.asStateFlow()
 
-            // --- BEBIDAS ---
-            Plato(
-                id = 11,
-                nombre = "Jugo Natural",
-                descripcion = "Jugo de fruta de la estación",
-                precio = 1500,
-                categoria = "BEBIDA",
+    // ==================================================
+    // ADMINISTRACIÓN DEL CATÁLOGO
+    // ==================================================
+
+    // Recupera el catálogo desde el backend.
+    suspend fun cargarPlatos() {
+
+        _platos.value = api.listarPlatos()
+            .map { convertirPlato(it) }
+    }
+
+    // Registra un plato en la base de datos.
+    suspend fun agregarPlato(plato: Plato) {
+
+        api.crearPlato(crearSolicitud(plato))
+
+        cargarPlatos()
+    }
+
+    // Actualiza un plato existente.
+    suspend fun editarPlato(plato: Plato) {
+
+        api.actualizarPlato(
+            plato.id,
+            crearSolicitud(plato)
+        )
+
+        cargarPlatos()
+    }
+
+    // Elimina lógicamente un plato.
+    suspend fun eliminarPlato(id: Int) {
+
+        val respuesta = api.eliminarPlato(id)
+
+        if (!respuesta.isSuccessful) {
+            throw HttpException(respuesta)
+        }
+
+        cargarPlatos()
+    }
+
+    // Cambia la disponibilidad de un plato del catálogo.
+    suspend fun toggleDisponibilidad(id: Int) {
+
+        val plato = _platos.value.firstOrNull {
+            it.id == id
+        } ?: throw IllegalArgumentException("Plato no encontrado")
+
+        api.cambiarDisponibilidadPlato(
+            id,
+            !plato.disponible
+        )
+
+        cargarPlatos()
+    }
+
+    // ==================================================
+    // CONSULTA DEL MENÚ PARA EL CLIENTE
+    // ==================================================
+
+    // Recupera el menú publicado para una fecha.
+    suspend fun cargarMenuDelDia(fecha: String) {
+
+        _menuPublicado.value = null
+        _menuDelDia.value = emptyList()
+
+        val menu = try {
+
+            api.obtenerMenuPublicado(fecha)
+
+        } catch (e: HttpException) {
+
+            if (e.code() == 404) return
+
+            throw e
+        }
+
+        val detalles = api.listarDetallesDisponibles(
+            menu.idMenu
+        )
+
+        _menuDelDia.value = detalles.map {
+            convertirDetalle(it)
+        }
+
+        _menuPublicado.value = menu
+    }
+
+    // ==================================================
+    // ADMINISTRACIÓN DEL MENÚ DIARIO
+    // ==================================================
+
+    // Busca el menú de una jornada, sin importar su estado.
+    suspend fun buscarMenuPorFecha(
+        fecha: String
+    ): MenuDiarioResponseDto? {
+
+        return try {
+
+            api.buscarMenuPorFecha(fecha)
+
+        } catch (e: HttpException) {
+
+            if (e.code() == 404) null else throw e
+        }
+    }
+
+    // Crea un menú en estado borrador.
+    suspend fun crearMenu(
+        fecha: String
+    ): MenuDiarioResponseDto {
+
+        return api.crearMenu(
+            MenuDiarioRequestDto(
+                fechaMenu = fecha
+            )
+        )
+    }
+
+    // Recupera todos los platos asociados al menú.
+    suspend fun listarDetallesMenu(
+        idMenu: Int
+    ): List<MenuDetalleResponseDto> {
+
+        return api.listarDetallesMenu(idMenu)
+    }
+
+    // Incorpora un plato del catálogo al menú diario.
+    suspend fun agregarDetalleMenu(
+        idMenu: Int,
+        idPlato: Int,
+        precio: Int
+    ) {
+
+        api.agregarDetalleMenu(
+            MenuDetalleRequestDto(
+                idMenu = idMenu,
+                idPlato = idPlato,
+                precioMenu = precio,
                 disponible = true
             )
         )
-    )
-
-    val platos: StateFlow<List<Plato>> = _platos.asStateFlow()
-
-    fun agregarPlato(plato: Plato) {
-        _platos.value = _platos.value + plato
     }
 
-    fun editarPlato(plato: Plato) {
-        _platos.value = _platos.value.map { if (it.id == plato.id) plato else it }
+    // Actualiza el precio de un plato dentro del menú.
+    suspend fun editarDetalleMenu(
+        detalle: MenuDetalleResponseDto,
+        precio: Int
+    ) {
+
+        api.actualizarDetalleMenu(
+            detalle.idMenuDetalle,
+            MenuDetalleRequestDto(
+                idMenu = detalle.idMenu,
+                idPlato = detalle.idPlato,
+                precioMenu = precio,
+                disponible = detalle.disponible
+            )
+        )
     }
 
-    fun eliminarPlato(id: Int) {
-        _platos.value = _platos.value.filter { it.id != id }
+    // Cambia la disponibilidad de un plato dentro del menú.
+    suspend fun cambiarDisponibilidadDetalle(
+        idMenuDetalle: Int,
+        disponible: Boolean
+    ) {
+
+        api.cambiarDisponibilidadDetalle(
+            idMenuDetalle,
+            disponible
+        )
     }
 
-    fun toggleDisponibilidad(id: Int) {
-        _platos.value = _platos.value.map {
-            if (it.id == id) it.copy(disponible = !it.disponible) else it
+    // Retira un plato del menú diario.
+    suspend fun eliminarDetalleMenu(
+        idMenuDetalle: Int
+    ) {
+
+        val respuesta = api.eliminarDetalleMenu(
+            idMenuDetalle
+        )
+
+        if (!respuesta.isSuccessful) {
+            throw HttpException(respuesta)
         }
+    }
+
+    // Publica el menú para que los clientes puedan consultarlo.
+    suspend fun publicarMenu(idMenu: Int) {
+
+        api.publicarMenu(idMenu)
+    }
+
+    // Cierra el menú e impide nuevos pedidos para la jornada.
+    suspend fun cerrarMenu(idMenu: Int) {
+
+        api.cerrarMenu(idMenu)
+    }
+
+    // ==================================================
+    // CONVERSIÓN DE MODELOS Y DTO
+    // ==================================================
+
+    // Construye la solicitud utilizando la categoría real.
+    private suspend fun crearSolicitud(
+        plato: Plato
+    ): PlatoRequestDto {
+
+        val categoria = when (plato.categoria.uppercase()) {
+
+            "GUISO" -> "FONDO"
+
+            "ACOMPANAMIENTO" -> "ACOMPAÑAMIENTO"
+
+            else -> plato.categoria.uppercase()
+        }
+
+        val categoriaRemota = api.listarCategoriasActivas()
+            .firstOrNull {
+                it.codigoCategoria == categoria
+            } ?: throw IllegalArgumentException(
+            "Categoría no válida"
+        )
+
+        return PlatoRequestDto(
+            idCategoria = categoriaRemota.idCategoria,
+            nombrePlato = plato.nombre,
+            descripcion = plato.descripcion,
+            precioPlato = plato.precio,
+            disponible = plato.disponible
+        )
+    }
+
+    // Convierte un plato del catálogo al modelo Android.
+    private fun convertirPlato(
+        dto: PlatoResponseDto
+    ): Plato {
+
+        return Plato(
+            id = dto.idPlato,
+            nombre = dto.nombrePlato,
+            descripcion = dto.descripcion,
+            precio = dto.precioPlato,
+            categoria = dto.codigoCategoria,
+            disponible = dto.disponible
+        )
+    }
+
+    // Convierte un detalle del menú al modelo Android.
+    private fun convertirDetalle(
+        dto: MenuDetalleResponseDto
+    ): Plato {
+
+        return Plato(
+            id = dto.idPlato,
+            nombre = dto.nombrePlato,
+            descripcion = dto.descripcion,
+            precio = dto.precioMenu,
+            categoria = dto.codigoCategoria,
+            disponible = dto.disponible,
+            idMenuDetalle = dto.idMenuDetalle,
+            idMenu = dto.idMenu
+        )
     }
 }

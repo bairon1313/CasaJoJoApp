@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClienteViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.viewmodel</a> &gt; <span class="el_source">ClienteViewModel.kt</span></div><h1>ClienteViewModel.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.casajojo.app.data.remote.dto.ClienteResponseDto
+import com.casajojo.app.data.repository.ClienteRepository
+import com.casajojo.app.model.ClienteErrores
+import com.casajojo.app.model.ClienteUiState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+
+<span class="pc" id="L18">class ClienteViewModel(</span>
+<span class="pc" id="L19">    private val repository: ClienteRepository = ClienteRepository()</span>
+<span class="pc" id="L20">) : ViewModel() {</span>
+
+<span class="fc" id="L22">    private val _estado = MutableStateFlow(ClienteUiState())</span>
+<span class="fc" id="L23">    val estado: StateFlow&lt;ClienteUiState&gt; = _estado.asStateFlow()</span>
+
+<span class="fc" id="L25">    private val _cargando = MutableStateFlow(false)</span>
+<span class="fc" id="L26">    val cargando = _cargando.asStateFlow()</span>
+
+<span class="fc" id="L28">    private val _error = MutableStateFlow&lt;String?&gt;(null)</span>
+<span class="fc" id="L29">    val error = _error.asStateFlow()</span>
+
+    // Cliente identificado por el backend.
+    private val _clienteIdentificado =
+<span class="fc" id="L33">        MutableStateFlow&lt;ClienteResponseDto?&gt;(null)</span>
+
+<span class="fc" id="L35">    val clienteIdentificado = _clienteIdentificado.asStateFlow()</span>
+
+    fun onNombreChange(valor: String) {
+<span class="fc" id="L38">        _estado.update {</span>
+<span class="fc" id="L39">            it.copy(</span>
+<span class="fc" id="L40">                nombre = valor.take(100),</span>
+<span class="fc" id="L41">                errores = it.errores.copy(nombre = null)</span>
+<span class="fc" id="L42">            )</span>
+        }
+<span class="fc" id="L44">    }</span>
+
+    fun onTelefonoChange(valor: String) {
+<span class="fc" id="L47">        _estado.update {</span>
+<span class="fc" id="L48">            it.copy(</span>
+<span class="fc" id="L49">                telefono = valor.filter { digito -&gt;</span>
+<span class="pc bpc" id="L50" title="1 of 4 branches missed.">                    digito in '0'..'9'</span>
+<span class="fc" id="L51">                }.take(8),</span>
+<span class="fc" id="L52">                errores = it.errores.copy(telefono = null)</span>
+<span class="fc" id="L53">            )</span>
+        }
+<span class="fc" id="L55">    }</span>
+
+    // Métodos temporales por compatibilidad con la pantalla.
+    fun onEsPerfilEmpresaChange(valor: Boolean) {
+<span class="fc" id="L59">        _estado.update {</span>
+<span class="fc" id="L60">            it.copy(</span>
+<span class="fc" id="L61">                esPerfilEmpresa = valor,</span>
+<span class="fc" id="L62">                errores = it.errores.copy(nombreEmpresa = null)</span>
+<span class="fc" id="L63">            )</span>
+        }
+<span class="fc" id="L65">    }</span>
+
+    fun onNombreEmpresaChange(valor: String) {
+<span class="fc" id="L68">        _estado.update {</span>
+<span class="fc" id="L69">            it.copy(</span>
+<span class="fc" id="L70">                nombreEmpresa = valor,</span>
+<span class="fc" id="L71">                errores = it.errores.copy(nombreEmpresa = null)</span>
+<span class="fc" id="L72">            )</span>
+        }
+<span class="fc" id="L74">    }</span>
+
+    // Valida los datos antes de consultar el backend.
+    fun validarFormulario(): Boolean {
+
+<span class="fc" id="L79">        val actual = _estado.value</span>
+<span class="fc" id="L80">        val nombre = actual.nombre.trim()</span>
+
+<span class="fc" id="L82">        val patronNombre = Regex(</span>
+<span class="fc" id="L83">            &quot;&quot;&quot;^[\p{L}][\p{L}\p{M} '\-]*$&quot;&quot;&quot;</span>
+        )
+
+<span class="fc" id="L86">        val errorNombre = when {</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">            nombre.isBlank() -&gt;</span>
+<span class="fc" id="L88">                &quot;El nombre es obligatorio&quot;</span>
+
+<span class="fc bfc" id="L90" title="All 2 branches covered.">            nombre.length &lt; 3 -&gt;</span>
+<span class="fc" id="L91">                &quot;El nombre debe tener al menos 3 caracteres&quot;</span>
+
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">            nombre.length &gt; 100 -&gt;</span>
+<span class="nc" id="L94">                &quot;El nombre no puede superar los 100 caracteres&quot;</span>
+
+<span class="fc bfc" id="L96" title="All 2 branches covered.">            !patronNombre.matches(nombre) -&gt;</span>
+<span class="fc" id="L97">                &quot;El nombre contiene caracteres no permitidos&quot;</span>
+
+<span class="fc" id="L99">            else -&gt; null</span>
+        }
+
+<span class="fc" id="L102">        val errorTelefono = when {</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            actual.telefono.isBlank() -&gt;</span>
+<span class="fc" id="L104">                &quot;El teléfono es obligatorio&quot;</span>
+
+<span class="fc bfc" id="L106" title="All 2 branches covered.">            !actual.telefono.matches(Regex(&quot;[0-9]{8}&quot;)) -&gt;</span>
+<span class="fc" id="L107">                &quot;El teléfono debe contener exactamente 8 dígitos&quot;</span>
+
+<span class="fc" id="L109">            else -&gt; null</span>
+        }
+
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        val errorEmpresa = if (actual.esPerfilEmpresa) {</span>
+<span class="fc" id="L113">            &quot;El perfil empresa aún no está disponible&quot;</span>
+        } else {
+<span class="fc" id="L115">            null</span>
+        }
+
+<span class="fc" id="L118">        val errores = ClienteErrores(</span>
+<span class="fc" id="L119">            nombre = errorNombre,</span>
+<span class="fc" id="L120">            telefono = errorTelefono,</span>
+<span class="fc" id="L121">            nombreEmpresa = errorEmpresa</span>
+        )
+
+<span class="fc" id="L124">        _estado.update {</span>
+<span class="fc" id="L125">            it.copy(errores = errores)</span>
+        }
+
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        return errorNombre == null &amp;&amp;</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">                errorTelefono == null &amp;&amp;</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">                errorEmpresa == null</span>
+    }
+
+    // Identifica al cliente mediante el microservicio.
+    fun ingresarCliente(
+        onExito: (ClienteResponseDto) -&gt; Unit
+    ) {
+
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (_cargando.value) return</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (!validarFormulario()) return</span>
+
+<span class="fc" id="L141">        val actual = _estado.value</span>
+
+<span class="fc" id="L143">        _cargando.value = true</span>
+<span class="fc" id="L144">        _error.value = null</span>
+<span class="fc" id="L145">        _clienteIdentificado.value = null</span>
+
+<span class="fc" id="L147">        viewModelScope.launch {</span>
+
+<span class="fc" id="L149">            try {</span>
+
+<span class="fc" id="L151">                val cliente = repository.ingresarCliente(</span>
+<span class="fc" id="L152">                    nombre = actual.nombre.trim(),</span>
+<span class="fc" id="L153">                    telefono = &quot;+569${actual.telefono}&quot;</span>
+                )
+
+<span class="fc" id="L156">                _clienteIdentificado.value = cliente</span>
+
+<span class="fc" id="L158">                onExito(cliente)</span>
+
+<span class="fc" id="L160">            } catch (e: CancellationException) {</span>
+
+<span class="fc" id="L162">                throw e</span>
+
+<span class="fc" id="L164">            } catch (e: HttpException) {</span>
+
+<span class="fc bfc" id="L166" title="All 5 branches covered.">                _error.value = when (e.code()) {</span>
+<span class="fc" id="L167">                    400 -&gt; &quot;Datos inválidos o cliente inactivo&quot;</span>
+<span class="fc" id="L168">                    404 -&gt; &quot;Cliente no encontrado&quot;</span>
+<span class="fc" id="L169">                    409 -&gt; &quot;Conflicto con los datos registrados&quot;</span>
+<span class="fc" id="L170">                    503 -&gt; &quot;Servicio temporalmente no disponible&quot;</span>
+<span class="fc" id="L171">                    else -&gt; &quot;Error del servidor: ${e.code()}&quot;</span>
+                }
+
+<span class="fc" id="L174">            } catch (e: IOException) {</span>
+
+<span class="fc" id="L176">                _error.value = &quot;No se pudo conectar con el servidor&quot;</span>
+
+<span class="fc" id="L178">            } catch (e: Exception) {</span>
+
+<span class="fc bfc" id="L180" title="All 2 branches covered.">                _error.value = e.message ?: &quot;Error inesperado&quot;</span>
+
+            } finally {
+
+<span class="fc" id="L184">                _cargando.value = false</span>
+            }
+<span class="fc" id="L186">        }</span>
+<span class="fc" id="L187">    }</span>
+
+    fun limpiarError() {
+<span class="fc" id="L190">        _error.value = null</span>
+<span class="fc" id="L191">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

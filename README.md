@@ -1,4 +1,4 @@
-# La Casa de JoJo
+﻿# La Casa de JoJo
 
 ## Descripción del proyecto
 
@@ -8,7 +8,7 @@ El sistema busca optimizar la administración del menú, la recepción de pedido
 
 **Asignatura:** Desarrollo de Aplicaciones Móviles (DSY1105) — Duoc UC.
 
-**Estado:** backend implementado e integrado en `main`; integración móvil y entrega final en desarrollo.
+**Estado:** aplicación móvil y backend implementados, integrados y validados para el Parcial 4.
 
 ## Índice
 
@@ -24,6 +24,34 @@ El sistema busca optimizar la administración del menú, la recepción de pedido
 - [Integración con Android](#integración-con-android)
 - [Estado y trabajo pendiente](#estado-y-trabajo-pendiente)
 
+## Integrantes
+
+- Bairon Valencia.
+- [Completar nombre del segundo integrante].
+
+## Funcionalidades implementadas
+
+### Cliente
+- Identificación mediante nombre y teléfono.
+- Consulta del menú diario publicado.
+- Selección de platos y combinaciones.
+- Carrito con cálculo de precios.
+- Observaciones alimentarias y horario de retiro.
+- Registro de pedidos en el backend.
+
+### Administrador
+- CRUD de platos del catálogo.
+- Gestión de disponibilidad.
+- Creación, publicación y cierre del menú diario.
+- Administración de platos y precios del menú.
+- Consulta de recetas mediante una API externa.
+
+### Operador de caja
+- Recepción y visualización de comandas.
+- Filtrado por estado.
+- Priorización por fecha y horario de retiro.
+- Actualización secuencial del estado de los pedidos.
+
 ## Tecnologías
 
 ### Aplicación móvil
@@ -31,7 +59,7 @@ El sistema busca optimizar la administración del menú, la recepción de pedido
 - Kotlin y Jetpack Compose.
 - Material Design 3.
 - Arquitectura MVVM.
-- Retrofit y Room (integración y persistencia local en desarrollo).
+- Retrofit, Gson y OkHttp para comunicación con las API REST.
 
 ### Backend
 
@@ -498,38 +526,161 @@ También se realizaron pruebas manuales de creación y modificación de clientes
 
 ## Integración con Android
 
-La aplicación debe consumir los endpoints de negocio a través de Retrofit utilizando el Gateway como URL base. En el emulador estándar de Android Studio, la dirección propuesta para acceder al equipo anfitrión es:
+La aplicación utiliza Retrofit para comunicarse con los microservicios a través del Gateway desplegado en AWS.
 
-```text
-http://10.0.2.2:8080/
+### Infraestructura
+
+- Amazon EC2.
+- Ubuntu Server.
+- Docker y Docker Compose.
+- PostgreSQL alojado en Supabase.
+- Tres microservicios independientes.
+
+La configuración de las URL de conexión se encuentra en:
+
+`android/app/src/main/java/com/casajojo/app/data/remote/ApiConfig.kt`
+
+Para la demostración se requiere mantener activo el laboratorio de AWS, verificar el funcionamiento de los contenedores y autorizar la conexión del dispositivo evaluador en el grupo de seguridad correspondiente.
+
+### Ejecutar Android
+
+1. Abrir la carpeta `android` desde Android Studio.
+2. Sincronizar las dependencias de Gradle.
+3. Verificar la disponibilidad del backend.
+4. Seleccionar un emulador o dispositivo Android.
+5. Ejecutar la aplicación.
+
+### API externa
+
+Se integra DummyJSON Recipes mediante Retrofit, Repository y ViewModel.
+
+- URL: https://dummyjson.com/
+- Endpoint: `GET /recipes?limit=20`
+- Acceso: Panel Administrador > Explorar Recetas.
+
+La interfaz muestra recetas, categorías culinarias, dificultad, tiempo de preparación, calorías y valoración.
+
+Esta integración es independiente de los microservicios propios.
+
+## Pruebas unitarias Android
+
+Herramientas utilizadas:
+
+- JUnit 4.
+- MockK.
+- Kotlin Coroutines Test.
+- JaCoCo.
+
+### Resultados
+
+| Indicador | Resultado |
+|---|---:|
+| Pruebas ejecutadas | 291 |
+| Pruebas aprobadas | 291 |
+| Pruebas fallidas | 0 |
+| Cobertura ViewModel | 96,29% |
+| Cobertura Repository | 94,48% |
+| Cobertura Model | 83,54% |
+| Cobertura lógica consolidada | 94,20% |
+| Cobertura de ramas de las capas analizadas | 92,77% |
+| Cobertura global de Android | 21% |
+
+La cobertura consolidada considera los paquetes ViewModel, Repository y Model, con 5569 de 5912 instrucciones cubiertas.
+
+El informe global incluye además interfaces gráficas, navegación y clases de infraestructura.
+
+### Ejecutar pruebas
+
+Desde la carpeta `android`:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:createDebugUnitTestCoverageReport
 ```
 
-`localhost` dentro del emulador corresponde al propio dispositivo virtual. En un dispositivo físico, utilizar la IP de red local del equipo que ejecuta el backend y verificar la conectividad y el firewall. El uso de HTTP sin cifrado debe limitarse al entorno de desarrollo y configurarse en Android si corresponde; producción requiere HTTPS.
+### Evidencias
 
-Flujo de consulta del menú para Retrofit:
+- [Informe de cobertura lógica](docs/evidencias/android/cobertura/cobertura-logica.html)
+- [Informe global JaCoCo](docs/evidencias/android/cobertura/test/debug/index.html)
+- Commit de pruebas: `e030279`.
 
-1. `GET /api/menus/publicado?fechaMenu=AAAA-MM-DD`.
-2. Obtener el `idMenu` de la respuesta.
-3. `GET /api/menu-detalles/menu/{idMenu}/disponibles`.
-4. Utilizar `idMenuDetalle` al crear pedidos y `precioMenu` para mostrar el precio del plato en la jornada.
+## APK firmado
 
-No se configuró CORS en el Gateway porque Android nativo y Swagger del mismo origen no lo necesitan. Si se incorpora un frontend web de otro origen, configurar exclusivamente los orígenes autorizados.
+| Característica | Valor |
+|---|---|
+| Aplicación | La Casa de JoJo |
+| Versión | 1.0 |
+| Variante | Release |
+| Android mínimo | API 26 |
+| Esquema de firma | APK Signature Scheme V2 |
+| Algoritmo | RSA 2048 bits |
+| Verificación | Correcta |
+
+### Archivos
+
+- [Descargar APK firmado](docs/apk/CasaJoJo-v1.0.apk)
+- [Evidencia de verificación de firma](docs/apk/verificacion-firma.txt)
+
+### Instalación
+
+1. Descargar el APK firmado.
+2. Transferirlo a un dispositivo Android compatible.
+3. Autorizar temporalmente la instalación desde la fuente utilizada.
+4. Instalar y abrir la aplicación.
+5. Comprobar la conectividad con el backend.
+
+La instalación y el funcionamiento fueron comprobados en un dispositivo físico Samsung.
+
+### Firma de la aplicación
+
+El APK fue generado desde Android Studio mediante:
+
+Build > Generate Signed App Bundle or APK > APK > Release.
+
+Se utilizó una llave académica exclusiva del proyecto:
+
+- Archivo: `casajojo-release.jks`.
+- Alias: `casajojo`.
+- Validez: 25 años.
+
+La llave privada y sus contraseñas se mantienen fuera del repositorio público. Su entrega al docente debe realizarse mediante un canal autorizado.
+
+## Trabajo colaborativo
+
+El desarrollo utiliza Git, GitHub, ramas de trabajo, commits y Pull Requests.
+
+- Repositorio: https://github.com/bairon1313/CasaJoJoApp
+- Trello: [Tablero de planificación Casa JoJo](https://trello.com/b/4niehNtU/casa-jojo-spa-dsy1105)
 
 ## Estado y trabajo pendiente
 
-- [x] Reorganización del repositorio en `android` y `backend`.
-- [x] Implementación e integración en `main` de los tres microservicios.
-- [x] PostgreSQL en Supabase y migraciones Flyway independientes.
-- [x] Comunicación HTTP entre `ms-pedido` y `ms-menu`.
-- [x] Enrutamiento del Gateway y Swagger centralizado.
-- [x] Pruebas de backend ejecutadas durante el desarrollo.
-- [ ] Completar y verificar integración CRUD con Android mediante Retrofit.
-- [ ] Verificar persistencia local y flujos de la aplicación móvil.
-- [ ] Implementar o verificar consumo de la API externa y su integración visual.
-- [ ] Medir y alcanzar la cobertura exigida de la lógica Android.
-- [ ] Generar el APK firmado y completar la evidencia académica correspondiente.
-- [ ] Completar nombres de integrantes, documentación de la API externa y evidencias de colaboración en Trello y GitHub.
+### Implementado y validado
 
-### Alcance actual
+- [x] Tres microservicios Spring Boot.
+- [x] Base de datos PostgreSQL en Supabase.
+- [x] Migraciones Flyway.
+- [x] Gateway y Swagger.
+- [x] Despliegue en AWS.
+- [x] Aplicación Android con arquitectura MVVM.
+- [x] Integración CRUD del catálogo.
+- [x] Registro de pedidos y actualización de estados.
+- [x] Consumo de API externa.
+- [x] 291 pruebas unitarias Android aprobadas.
+- [x] Cobertura lógica analizada superior al 80%.
+- [x] APK firmado y probado en dispositivo físico.
 
-El backend se encuentra orientado al desarrollo y demostración académica con datos ficticios. No se ha completado una capa de autenticación y autorización de producción; los roles y el ingreso por teléfono no deben considerarse mecanismos de seguridad suficientes. Los clientes por convenio de empresa quedan fuera del sprint actual. No se debe exponer el Gateway o los endpoints administrativos públicamente sin las medidas de seguridad correspondientes.
+### Pendiente para la EFT
+
+- Persistencia local mediante Room.
+- Historial de pedidos en la interfaz del cliente.
+- Edición y cancelación de pedidos desde Android.
+- Notificaciones locales de cambios de estado.
+- Clientes asociados a convenios empresariales.
+
+### Seguridad y alcance
+
+El proyecto corresponde a una demostración académica con datos ficticios.
+
+La identificación por teléfono y la selección de perfiles no constituyen mecanismos seguros de autenticación ni autorización.
+
+El entorno actual utiliza HTTP y acceso de red restringido. Para producción se requiere incorporar HTTPS, autenticación, autorización y gestión segura de secretos.

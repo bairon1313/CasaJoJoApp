@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.casajojo.app.viewmodel</a> &gt; <span class="el_source">AdminViewModel.kt</span></div><h1>AdminViewModel.kt</h1><pre class="source lang-java linenums">package com.casajojo.app.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.casajojo.app.data.remote.dto.MenuDetalleResponseDto
+import com.casajojo.app.data.remote.dto.MenuDiarioResponseDto
+import com.casajojo.app.data.repository.MenuRepository
+import com.casajojo.app.model.Plato
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
+
+<span class="pc" id="L18">class AdminViewModel(</span>
+<span class="pc" id="L19">    private val repository: MenuRepository = MenuRepository.instancia</span>
+<span class="pc" id="L20">) : ViewModel() {</span>
+
+<span class="fc" id="L22">    val listaPlatos = repository.platos</span>
+
+<span class="fc" id="L24">    private val _cargando = MutableStateFlow(false)</span>
+<span class="fc" id="L25">    val cargando = _cargando.asStateFlow()</span>
+
+<span class="fc" id="L27">    private val _error = MutableStateFlow&lt;String?&gt;(null)</span>
+<span class="fc" id="L28">    val error = _error.asStateFlow()</span>
+
+<span class="fc" id="L30">    private val _mensaje = MutableStateFlow&lt;String?&gt;(null)</span>
+<span class="fc" id="L31">    val mensaje = _mensaje.asStateFlow()</span>
+
+<span class="fc" id="L33">    private val _fechaSeleccionada = MutableStateFlow(</span>
+<span class="fc" id="L34">        LocalDate.now(ZoneId.of(&quot;America/Santiago&quot;))</span>
+    )
+
+<span class="fc" id="L37">    val fechaSeleccionada = _fechaSeleccionada.asStateFlow()</span>
+
+    private val _menuActual =
+<span class="fc" id="L40">        MutableStateFlow&lt;MenuDiarioResponseDto?&gt;(null)</span>
+
+<span class="fc" id="L42">    val menuActual = _menuActual.asStateFlow()</span>
+
+    private val _detalles =
+<span class="fc" id="L45">        MutableStateFlow&lt;List&lt;MenuDetalleResponseDto&gt;&gt;(emptyList())</span>
+
+<span class="fc" id="L47">    val detalles = _detalles.asStateFlow()</span>
+
+<span class="fc" id="L49">    private val _jornadaConsultada = MutableStateFlow(false)</span>
+<span class="fc" id="L50">    val jornadaConsultada = _jornadaConsultada.asStateFlow()</span>
+
+<span class="fc" id="L52">    init {</span>
+<span class="fc" id="L53">        cargarPlatos()</span>
+<span class="fc" id="L54">    }</span>
+
+    // ==================================================
+    // CONSULTA DE DATOS
+    // ==================================================
+
+    // Carga el catálogo y la jornada seleccionada.
+    fun cargarPlatos() {
+
+<span class="fc" id="L63">        ejecutarOperacion {</span>
+
+<span class="fc" id="L65">            repository.cargarPlatos()</span>
+
+<span class="fc" id="L67">            consultarJornada()</span>
+<span class="fc" id="L68">        }</span>
+<span class="fc" id="L69">    }</span>
+
+    // Cambia la fecha del menú administrado.
+    fun seleccionarFecha(fecha: LocalDate) {
+
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (_cargando.value) return</span>
+
+<span class="fc" id="L76">        _fechaSeleccionada.value = fecha</span>
+
+<span class="fc" id="L78">        ejecutarOperacion {</span>
+
+<span class="fc" id="L80">            consultarJornada()</span>
+<span class="fc" id="L81">        }</span>
+<span class="fc" id="L82">    }</span>
+
+    // Consulta el menú y sus detalles.
+<span class="fc" id="L85">    private suspend fun consultarJornada() {</span>
+
+<span class="fc" id="L87">        _jornadaConsultada.value = false</span>
+<span class="fc" id="L88">        _menuActual.value = null</span>
+<span class="fc" id="L89">        _detalles.value = emptyList()</span>
+
+<span class="fc" id="L91">        val menu = repository.buscarMenuPorFecha(</span>
+<span class="fc" id="L92">            _fechaSeleccionada.value.toString()</span>
+        )
+
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        val detallesMenu = if (menu != null) {</span>
+
+<span class="fc" id="L97">            repository.listarDetallesMenu(menu.idMenu)</span>
+
+        } else {
+
+<span class="fc" id="L101">            emptyList()</span>
+        }
+
+<span class="fc" id="L104">        _menuActual.value = menu</span>
+<span class="fc" id="L105">        _detalles.value = detallesMenu</span>
+<span class="fc" id="L106">        _jornadaConsultada.value = true</span>
+<span class="fc" id="L107">    }</span>
+
+    // ==================================================
+    // ADMINISTRACIÓN DEL CATÁLOGO
+    // ==================================================
+
+<span class="fc" id="L113">    fun agregarPlato(</span>
+        nombre: String,
+        descripcion: String,
+        precio: Int,
+        categoria: String,
+<span class="fc" id="L118">        onExito: () -&gt; Unit = {}</span>
+    ) {
+
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (!validarPlato(nombre, descripcion, precio, categoria)) {</span>
+<span class="fc" id="L122">            return</span>
+        }
+
+<span class="fc" id="L125">        val plato = Plato(</span>
+<span class="fc" id="L126">            nombre = nombre.trim(),</span>
+<span class="fc" id="L127">            descripcion = descripcion.trim(),</span>
+<span class="fc" id="L128">            precio = precio,</span>
+<span class="fc" id="L129">            categoria = categoria,</span>
+<span class="fc" id="L130">            disponible = true</span>
+        )
+
+<span class="fc" id="L133">        ejecutarOperacion(</span>
+<span class="fc" id="L134">            &quot;Plato registrado correctamente&quot;,</span>
+<span class="fc" id="L135">            onExito</span>
+        ) {
+
+<span class="fc" id="L138">            repository.agregarPlato(plato)</span>
+
+<span class="fc" id="L140">            consultarJornada()</span>
+<span class="fc" id="L141">        }</span>
+<span class="fc" id="L142">    }</span>
+
+<span class="fc" id="L144">    fun editarPlato(</span>
+        plato: Plato,
+<span class="pc" id="L146">        onExito: () -&gt; Unit = {}</span>
+    ) {
+
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        if (!validarPlato(</span>
+<span class="fc" id="L150">                plato.nombre,</span>
+<span class="fc" id="L151">                plato.descripcion,</span>
+<span class="fc" id="L152">                plato.precio,</span>
+<span class="fc" id="L153">                plato.categoria</span>
+            )
+        ) {
+<span class="fc" id="L156">            return</span>
+        }
+
+<span class="fc" id="L159">        ejecutarOperacion(</span>
+<span class="fc" id="L160">            &quot;Plato actualizado correctamente&quot;,</span>
+<span class="fc" id="L161">            onExito</span>
+        ) {
+
+<span class="fc" id="L164">            repository.editarPlato(plato)</span>
+
+<span class="fc" id="L166">            consultarJornada()</span>
+<span class="fc" id="L167">        }</span>
+<span class="fc" id="L168">    }</span>
+
+    fun eliminarPlato(idPlato: Int) {
+
+<span class="fc" id="L172">        ejecutarOperacion(&quot;Plato desactivado correctamente&quot;) {</span>
+
+<span class="fc" id="L174">            repository.eliminarPlato(idPlato)</span>
+
+<span class="fc" id="L176">            consultarJornada()</span>
+<span class="fc" id="L177">        }</span>
+<span class="fc" id="L178">    }</span>
+
+    fun toggleDisponibilidad(idPlato: Int) {
+
+<span class="fc" id="L182">        ejecutarOperacion(&quot;Disponibilidad actualizada&quot;) {</span>
+
+<span class="fc" id="L184">            repository.toggleDisponibilidad(idPlato)</span>
+
+<span class="fc" id="L186">            consultarJornada()</span>
+<span class="fc" id="L187">        }</span>
+<span class="fc" id="L188">    }</span>
+
+    // Valida los datos de un plato.
+    private fun validarPlato(
+        nombre: String,
+        descripcion: String,
+        precio: Int,
+        categoria: String
+    ): Boolean {
+
+<span class="fc" id="L198">        val mensajeError = when {</span>
+
+<span class="fc bfc" id="L200" title="All 2 branches covered.">            nombre.trim().isBlank() -&gt;</span>
+<span class="fc" id="L201">                &quot;Ingresa el nombre del plato&quot;</span>
+
+<span class="fc bfc" id="L203" title="All 2 branches covered.">            nombre.trim().length &gt; 100 -&gt;</span>
+<span class="fc" id="L204">                &quot;El nombre no puede superar los 100 caracteres&quot;</span>
+
+<span class="fc bfc" id="L206" title="All 2 branches covered.">            descripcion.length &gt; 500 -&gt;</span>
+<span class="fc" id="L207">                &quot;La descripción no puede superar los 500 caracteres&quot;</span>
+
+<span class="fc bfc" id="L209" title="All 2 branches covered.">            precio &lt; 0 -&gt;</span>
+<span class="fc" id="L210">                &quot;Ingresa un precio válido&quot;</span>
+
+<span class="fc bfc" id="L212" title="All 2 branches covered.">            categoria.isBlank() -&gt;</span>
+<span class="fc" id="L213">                &quot;Selecciona una categoría&quot;</span>
+
+<span class="fc" id="L215">            else -&gt; null</span>
+        }
+
+<span class="fc" id="L218">        _error.value = mensajeError</span>
+
+<span class="fc bfc" id="L220" title="All 2 branches covered.">        return mensajeError == null</span>
+    }
+
+    // ==================================================
+    // ADMINISTRACIÓN DEL MENÚ DIARIO
+    // ==================================================
+
+    // Crea un menú en estado borrador.
+    fun crearMenu() {
+
+<span class="fc bfc" id="L230" title="All 2 branches covered.">        if (!_jornadaConsultada.value ||</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">            _menuActual.value != null</span>
+<span class="fc" id="L232">        ) return</span>
+
+<span class="fc" id="L234">        ejecutarOperacion(&quot;Menú creado en estado borrador&quot;) {</span>
+
+<span class="fc" id="L236">            repository.crearMenu(</span>
+<span class="fc" id="L237">                _fechaSeleccionada.value.toString()</span>
+            )
+
+<span class="fc" id="L240">            consultarJornada()</span>
+<span class="fc" id="L241">        }</span>
+<span class="fc" id="L242">    }</span>
+
+    // Incorpora un plato del catálogo al menú.
+<span class="fc" id="L245">    fun agregarPlatoAlMenu(</span>
+        plato: Plato,
+        precio: Int,
+<span class="pc" id="L248">        onExito: () -&gt; Unit = {}</span>
+    ) {
+
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        val menu = _menuActual.value ?: return</span>
+
+<span class="fc bfc" id="L253" title="All 2 branches covered.">        if (menu.estado != &quot;BORRADOR&quot;) {</span>
+
+<span class="fc" id="L255">            _error.value = &quot;El menú debe estar en borrador&quot;</span>
+
+<span class="fc" id="L257">            return</span>
+        }
+
+<span class="fc bfc" id="L260" title="All 4 branches covered.">        if (!plato.disponible || precio &lt; 0) {</span>
+
+<span class="fc" id="L262">            _error.value = &quot;El plato o su precio no son válidos&quot;</span>
+
+<span class="fc" id="L264">            return</span>
+        }
+
+<span class="pc bpc" id="L267" title="1 of 4 branches missed.">        if (_detalles.value.any { it.idPlato == plato.id }) {</span>
+
+<span class="fc" id="L269">            _error.value = &quot;El plato ya pertenece al menú&quot;</span>
+
+<span class="fc" id="L271">            return</span>
+        }
+
+<span class="fc" id="L274">        ejecutarOperacion(</span>
+<span class="fc" id="L275">            &quot;Plato incorporado al menú&quot;,</span>
+<span class="fc" id="L276">            onExito</span>
+        ) {
+
+<span class="fc" id="L279">            repository.agregarDetalleMenu(</span>
+<span class="fc" id="L280">                menu.idMenu,</span>
+<span class="fc" id="L281">                plato.id,</span>
+<span class="fc" id="L282">                precio</span>
+            )
+
+<span class="fc" id="L285">            consultarJornada()</span>
+<span class="fc" id="L286">        }</span>
+<span class="fc" id="L287">    }</span>
+
+    // Actualiza el precio de un plato del menú.
+<span class="fc" id="L290">    fun editarPrecioMenu(</span>
+        detalle: MenuDetalleResponseDto,
+        precio: Int,
+<span class="pc" id="L293">        onExito: () -&gt; Unit = {}</span>
+    ) {
+
+<span class="pc bpc" id="L296" title="1 of 4 branches missed.">        if (_menuActual.value?.estado != &quot;BORRADOR&quot;) return</span>
+
+<span class="fc bfc" id="L298" title="All 2 branches covered.">        if (precio &lt; 0) {</span>
+
+<span class="fc" id="L300">            _error.value = &quot;Ingresa un precio válido&quot;</span>
+
+<span class="fc" id="L302">            return</span>
+        }
+
+<span class="fc" id="L305">        ejecutarOperacion(</span>
+<span class="fc" id="L306">            &quot;Precio del menú actualizado&quot;,</span>
+<span class="fc" id="L307">            onExito</span>
+        ) {
+
+<span class="fc" id="L310">            repository.editarDetalleMenu(</span>
+<span class="fc" id="L311">                detalle,</span>
+<span class="fc" id="L312">                precio</span>
+            )
+
+<span class="fc" id="L315">            consultarJornada()</span>
+<span class="fc" id="L316">        }</span>
+<span class="fc" id="L317">    }</span>
+
+    // Retira un plato de un menú en borrador.
+    fun eliminarDetalle(idMenuDetalle: Int) {
+
+<span class="pc bpc" id="L322" title="1 of 4 branches missed.">        if (_menuActual.value?.estado != &quot;BORRADOR&quot;) return</span>
+
+<span class="fc" id="L324">        ejecutarOperacion(&quot;Plato retirado del menú&quot;) {</span>
+
+<span class="fc" id="L326">            repository.eliminarDetalleMenu(idMenuDetalle)</span>
+
+<span class="fc" id="L328">            consultarJornada()</span>
+<span class="fc" id="L329">        }</span>
+<span class="fc" id="L330">    }</span>
+
+    // Cambia la disponibilidad de un plato del menú.
+    fun cambiarDisponibilidadDetalle(
+        detalle: MenuDetalleResponseDto
+    ) {
+
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        val menu = _menuActual.value ?: return</span>
+
+<span class="fc bfc" id="L339" title="All 2 branches covered.">        if (menu.estado == &quot;CERRADO&quot;) return</span>
+
+<span class="fc" id="L341">        ejecutarOperacion(&quot;Disponibilidad del menú actualizada&quot;) {</span>
+
+<span class="fc" id="L343">            repository.cambiarDisponibilidadDetalle(</span>
+<span class="fc" id="L344">                detalle.idMenuDetalle,</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">                !detalle.disponible</span>
+            )
+
+<span class="fc" id="L348">            consultarJornada()</span>
+<span class="fc" id="L349">        }</span>
+<span class="fc" id="L350">    }</span>
+
+    // Publica el menú para los clientes.
+    fun publicarMenu() {
+
+<span class="fc bfc" id="L355" title="All 2 branches covered.">        val menu = _menuActual.value ?: return</span>
+
+<span class="fc bfc" id="L357" title="All 2 branches covered.">        if (menu.estado != &quot;BORRADOR&quot;) return</span>
+
+<span class="fc" id="L359">        val hayPlatosDisponibles = _detalles.value.any { detalle -&gt;</span>
+
+<span class="fc bfc" id="L361" title="All 2 branches covered.">            detalle.disponible &amp;&amp;</span>
+<span class="fc bfc" id="L362" title="All 2 branches covered.">                    listaPlatos.value.any {</span>
+<span class="fc bfc" id="L363" title="All 4 branches covered.">                        it.id == detalle.idPlato &amp;&amp; it.disponible</span>
+<span class="fc" id="L364">                    }</span>
+        }
+
+<span class="fc bfc" id="L367" title="All 2 branches covered.">        if (!hayPlatosDisponibles) {</span>
+
+<span class="fc" id="L369">            _error.value = &quot;Agrega al menos un plato disponible&quot;</span>
+
+<span class="fc" id="L371">            return</span>
+        }
+
+<span class="fc" id="L374">        ejecutarOperacion(&quot;Menú publicado correctamente&quot;) {</span>
+
+<span class="fc" id="L376">            repository.publicarMenu(menu.idMenu)</span>
+
+<span class="fc" id="L378">            consultarJornada()</span>
+<span class="fc" id="L379">        }</span>
+<span class="fc" id="L380">    }</span>
+
+    // Cierra un menú publicado.
+    fun cerrarMenu() {
+
+<span class="fc bfc" id="L385" title="All 2 branches covered.">        val menu = _menuActual.value ?: return</span>
+
+<span class="fc bfc" id="L387" title="All 2 branches covered.">        if (menu.estado != &quot;PUBLICADO&quot;) return</span>
+
+<span class="fc" id="L389">        ejecutarOperacion(&quot;Menú cerrado correctamente&quot;) {</span>
+
+<span class="fc" id="L391">            repository.cerrarMenu(menu.idMenu)</span>
+
+<span class="fc" id="L393">            consultarJornada()</span>
+<span class="fc" id="L394">        }</span>
+<span class="fc" id="L395">    }</span>
+
+    // ==================================================
+    // MANEJO DE ERRORES Y CORRUTINAS
+    // ==================================================
+
+    fun limpiarError() {
+
+<span class="fc" id="L403">        _error.value = null</span>
+<span class="fc" id="L404">    }</span>
+
+<span class="fc" id="L406">    private fun ejecutarOperacion(</span>
+<span class="fc" id="L407">        mensajeExito: String? = null,</span>
+<span class="fc" id="L408">        onExito: () -&gt; Unit = {},</span>
+        operacion: suspend () -&gt; Unit
+    ) {
+
+<span class="fc bfc" id="L412" title="All 2 branches covered.">        if (_cargando.value) return</span>
+
+<span class="fc" id="L414">        _cargando.value = true</span>
+<span class="fc" id="L415">        _error.value = null</span>
+<span class="fc" id="L416">        _mensaje.value = null</span>
+
+<span class="fc" id="L418">        viewModelScope.launch {</span>
+
+<span class="fc" id="L420">            try {</span>
+
+<span class="fc" id="L422">                operacion()</span>
+
+<span class="fc" id="L424">                _mensaje.value = mensajeExito</span>
+
+<span class="fc" id="L426">                onExito()</span>
+
+<span class="fc" id="L428">            } catch (e: CancellationException) {</span>
+
+<span class="fc" id="L430">                throw e</span>
+
+<span class="fc" id="L432">            } catch (e: HttpException) {</span>
+
+<span class="fc bfc" id="L434" title="All 5 branches covered.">                _error.value = when (e.code()) {</span>
+
+<span class="fc" id="L436">                    400 -&gt; &quot;Operación no permitida o datos inválidos&quot;</span>
+
+<span class="fc" id="L438">                    404 -&gt; &quot;El recurso no fue encontrado&quot;</span>
+
+<span class="fc" id="L440">                    409 -&gt; &quot;Existe un conflicto con los datos registrados&quot;</span>
+
+<span class="fc" id="L442">                    503 -&gt; &quot;Servicio temporalmente no disponible&quot;</span>
+
+<span class="fc" id="L444">                    else -&gt; &quot;Error del servidor: ${e.code()}&quot;</span>
+                }
+
+<span class="fc" id="L447">            } catch (e: IOException) {</span>
+
+<span class="fc" id="L449">                _error.value =</span>
+<span class="fc" id="L450">                    &quot;No se pudo confirmar la operación. Actualiza los datos antes de reintentar.&quot;</span>
+
+<span class="fc" id="L452">            } catch (e: Exception) {</span>
+
+<span class="fc bfc" id="L454" title="All 2 branches covered.">                _error.value = e.message ?: &quot;Error inesperado&quot;</span>
+
+            } finally {
+
+<span class="fc" id="L458">                _cargando.value = false</span>
+            }
+<span class="fc" id="L460">        }</span>
+<span class="fc" id="L461">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.3</div></body></html>

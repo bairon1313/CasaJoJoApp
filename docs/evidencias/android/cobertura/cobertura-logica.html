@@ -1,0 +1,81 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Cobertura - La Casa de JoJo</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    color: #222;
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 24px;
+}
+h1 { color: #222; }
+h2 { color: #15803d; }
+.resumen {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    border-left: 6px solid #15803d;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+}
+th {
+    background: #1f2937;
+    color: white;
+}
+th, td {
+    padding: 14px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+footer {
+    margin-top: 30px;
+    color: #555;
+    font-size: 14px;
+}
+</style>
+</head>
+<body>
+
+<h1>La Casa de JoJo</h1>
+<p>DSY1105 - Aplicacion movil Android</p>
+<h2>Informe de cobertura del codigo logico</h2>
+
+<div class="resumen">
+    <h2>Cobertura: 94.2%</h2>
+    <p>Objetivo: 80%</p>
+    <p>Pruebas unitarias aprobadas: 291 de 291</p>
+    <p>Instrucciones cubiertas: 5569 de 5912</p>
+    <p>Cobertura de ramas: 92.77%</p>
+</div>
+
+<h2>Resultados por paquete</h2>
+
+<table> <colgroup><col/><col/><col/><col/><col/></colgroup> <tr><th>Paquete</th><th>Cubiertas</th><th>NoCubiertas</th><th>Total</th><th>Cobertura</th></tr> <tr><td>com.casajojo.app.viewmodel</td><td>3741</td><td>144</td><td>3885</td><td>96,29</td></tr> <tr><td>com.casajojo.app.model</td><td>665</td><td>131</td><td>796</td><td>83,54</td></tr> <tr><td>com.casajojo.app.data.repository</td><td>1163</td><td>68</td><td>1231</td><td>94,48</td></tr> </table>
+
+<h2>Metodologia</h2>
+
+<p>Pruebas unitarias desarrolladas con JUnit, MockK y Kotlin Coroutines Test.</p>
+
+<p>La cobertura se calcula utilizando los contadores reales de instrucciones y ramas del informe XML generado por JaCoCo.</p>
+
+<p>El alcance incluye los paquetes ViewModel, Repository y Model.</p>
+
+<p>La cobertura global incluye adicionalmente las interfaces graficas, navegacion, temas y otras clases de infraestructura.</p>
+
+<p><a href="test/debug/index.html">Consultar informe global original de JaCoCo</a></p>
+
+<footer>
+    Proyecto La Casa de JoJo - Duoc UC<br>
+    Informe complementario de cobertura.
+</footer>
+
+</body>
+</html>
